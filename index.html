@@ -710,14 +710,42 @@
       enterApp();
     }
 
-    function handleLoginAparatur(e) {
+    async function handleLoginAparatur(e) {
       e.preventDefault();
       const email = document.getElementById('login-aparatur-email').value.trim().toLowerCase();
       const pass = document.getElementById('login-aparatur-pass').value;
-      const found = DB.users.find(u => u.email.toLowerCase() === email && u.password === pass && u.aktif);
-      if (!found) { showToast('Email, kata sandi salah, atau akun tidak aktif.', 'error'); return; }
-      currentSession = { mode: 'aparatur', user: found };
-      enterApp();
+      const submitBtn = e.submitter || document.querySelector('#login-aparatur-form button[type="submit"]');
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.originalText = submitBtn.textContent; submitBtn.textContent = 'Memuat data terbaru...'; }
+      try {
+        // Ambil database pusat sebelum autentikasi agar akun lintas perangkat memakai data terbaru.
+        await refreshDbFromGas(true);
+        const found = DB.users.find(u => String(u.email || '').toLowerCase() === email && u.password === pass && u.aktif);
+        if (!found) { showToast('Email, kata sandi salah, atau akun tidak aktif.', 'error'); return; }
+        currentSession = { mode: 'aparatur', user: found };
+        enterApp();
+      } finally {
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = submitBtn.dataset.originalText || 'Masuk Dashboard Aparatur'; }
+      }
+    }
+
+    // Tarik database pusat tanpa mengganggu sesi/login. Merge mempertahankan data lokal yang belum terkirim.
+    async function refreshDbFromGas(silent = true) {
+      const url = DB?.gasConfig?.url || DEFAULT_GAS_URL;
+      if (!url) return false;
+      try {
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const remoteDb = await res.json();
+        if (!remoteDb || !remoteDb.identity || !Array.isArray(remoteDb.users)) throw new Error('Format database server tidak valid');
+        DB = mergeDatabases(DB, remoteDb);
+        saveDB(true);
+        updateSyncBadge();
+        return true;
+      } catch (err) {
+        console.error('Refresh database GAS gagal:', err);
+        if (!silent) showToast('Tidak dapat mengambil data terbaru dari server: ' + err.message, 'warning');
+        return false;
+      }
     }
 
     function updateSyncBadge() {
@@ -862,6 +890,17 @@
     }
 
     function renderSuratModule(el) {
+      const renderedForSession = currentSession?.user?.id || currentSession?.user?.email || '';
+      // Muat ulang daftar dari database pusat setiap menu Pelayanan Surat dibuka.
+      refreshDbFromGas(true).then(ok => {
+        if (ok && currentPage === 'surat' && document.getElementById('main-content') === el && currentSession) {
+          renderSuratModuleContent(el);
+        }
+      });
+      renderSuratModuleContent(el);
+    }
+
+    function renderSuratModuleContent(el) {
       el.innerHTML = `
         <div class="bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
           <div class="px-5 py-4 border-b border-khaki-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
