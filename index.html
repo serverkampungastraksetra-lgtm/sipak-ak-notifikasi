@@ -1,0 +1,2660 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIPAK-AK v2.8 — Sistem Informasi Pelayanan Administrasi Kampung Astra Ksetra</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Times New Roman fallback for formal letters -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js for APBKam Visualization -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- qrcode-generator: menghasilkan QR Code tajam kontras maksimum & mudah di-scan -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <!-- html2canvas & jsPDF for Locked PDF Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serifFormal: ['"Times New Roman"', 'Times', 'serif']
+          },
+          colors: {
+            khaki: {
+              50: '#FAF8F3',
+              100: '#F2ECE0',
+              200: '#E4D8BF',
+              300: '#D2BF97',
+              400: '#BCA16F',
+              500: '#A58652',
+              600: '#8A6C3F',
+              700: '#6F5533',
+              800: '#59442B',
+              900: '#493926',
+              950: '#2A2015'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #FAF8F3;
+      color: #2A2015;
+    }
+    .font-formal {
+      font-family: 'Times New Roman', Times, serif;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F2ECE0; }
+    ::-webkit-scrollbar-thumb { background: #BCA16F; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8A6C3F; }
+    @media print {
+      body * { visibility: hidden !important; }
+      #letter-print-area, #letter-print-area * { visibility: visible !important; }
+      #letter-print-area .no-print { display: none !important; visibility: hidden !important; }
+      #letter-print-area {
+        position: absolute !important; left: 0 !important; top: 0 !important;
+        width: 100% !important; margin: 0 !important; padding: 12mm 15mm !important;
+        box-shadow: none !important; border: none !important;
+      }
+    }
+    .qr-crisp {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .toast-enter { animation: toastIn 0.25s ease-out forwards; }
+    @keyframes toastIn {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+
+  <!-- MODAL CONTAINER -->
+  <div id="modal-root" class="hidden fixed inset-0 z-[900] bg-black/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div id="modal-card" class="bg-white rounded-2xl shadow-2xl border border-khaki-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 bg-khaki-800 text-white shrink-0">
+        <h3 id="modal-title" class="font-bold text-base sm:text-lg truncate pr-4">Judul Modal</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg hover:bg-white/15 transition" aria-label="Tutup">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto flex-1"></div>
+      <div id="modal-footer" class="px-5 py-3 bg-khaki-50 border-t border-khaki-200 flex items-center justify-end gap-2 shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- QR VERIFICATION PUBLIC VIEW (when ?verify=...) -->
+  <div id="public-verify-screen" class="hidden min-h-screen bg-gradient-to-br from-khaki-900 via-khaki-800 to-khaki-700 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 sm:p-8 border border-khaki-200">
+      <div class="flex items-center gap-3 pb-4 border-b border-khaki-100">
+        <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+          <i data-lucide="shield-check" class="w-7 h-7"></i>
+        </div>
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">Verifikasi Resmi TTE</span>
+          <h2 class="text-lg font-extrabold text-khaki-900">SIPAK-AK Kampung Astra Ksetra</h2>
+        </div>
+      </div>
+      <div id="verify-content" class="py-5 space-y-3 text-sm"></div>
+      <button onclick="closeVerifyMode()" class="w-full py-2.5 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-semibold transition">
+        Kembali ke Portal SIPAK-AK
+      </button>
+    </div>
+  </div>
+
+  <!-- AUTH / LOGIN PORTAL (DUAL PORTAL) -->
+  <div id="auth-screen" class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-khaki-950 via-khaki-900 to-khaki-800">
+    <div class="flex-1 flex items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-5xl grid lg:grid-cols-12 bg-white rounded-3xl shadow-2xl overflow-hidden border border-khaki-200/40">
+        <div class="lg:col-span-5 bg-gradient-to-br from-khaki-900 via-khaki-800 to-khaki-700 text-white p-6 sm:p-8 flex flex-col justify-between relative overflow-hidden">
+          <div class="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/5"></div>
+          <div class="absolute -left-16 -bottom-16 w-56 h-56 rounded-full bg-khaki-400/10"></div>
+          <div class="relative z-10">
+            <div class="flex items-center gap-3 mb-6">
+              <img id="auth-logo" src="" alt="Logo Kampung" class="w-14 h-14 object-contain rounded-xl bg-white/95 p-1.5 shadow" />
+              <div>
+                <div class="text-[11px] font-semibold uppercase tracking-widest text-khaki-200">Kabupaten Tulang Bawang</div>
+                <div class="text-xl font-extrabold leading-tight">SIPAK-AK <span class="text-khaki-300 text-sm font-bold">v2.8</span></div>
+                <div class="text-xs text-khaki-100">Kampung Astra Ksetra, Kec. Menggala</div>
+              </div>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold leading-snug mb-3">Pelayanan Administrasi Kampung Modern & Terpadu</h1>
+            <p class="text-sm text-khaki-100/90 leading-relaxed mb-6">Akses pengajuan surat mandiri 24 jam, verifikasi berjenjang Sekretaris Kampung, TTE Barcode Kepala Kampung, serta transparansi APBKam & kelembagaan.</p>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
+                <div class="font-bold text-lg text-khaki-200">143+</div>
+                <div class="text-khaki-100">Template Surat A–K</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 backdrop-blur-sm border border-white/10">
+                <div class="font-bold text-lg text-khaki-200">TTE QR</div>
+                <div class="text-khaki-100">Verifikasi Digital</div>
+              </div>
+            </div>
+          </div>
+          <div class="relative z-10 mt-6 pt-4 border-t border-white/15 flex items-center justify-between text-xs text-khaki-200">
+            <span>Sistem Resmi Kampung</span>
+            <button onclick="openPublicVerifyModal()" class="underline hover:text-white flex items-center gap-1">
+              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i> Cek Keaslian QR
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
+          <div class="grid grid-cols-2 gap-2 p-1.5 bg-khaki-100 rounded-2xl mb-6">
+            <button id="tab-login-warga" onclick="switchAuthTab('warga')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-khaki-800 text-white shadow">
+              <i data-lucide="user-check" class="w-4 h-4"></i> Layanan Mandiri Warga
+            </button>
+            <button id="tab-login-aparatur" onclick="switchAuthTab('aparatur')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-khaki-800 hover:bg-khaki-200/70">
+              <i data-lucide="shield" class="w-4 h-4"></i> Login Aparatur
+            </button>
+          </div>
+
+          <form id="form-login-warga" onsubmit="handleLoginWarga(event)" class="space-y-4">
+            <div>
+              <h2 class="text-xl font-extrabold text-khaki-900">Portal Layanan Mandiri Warga</h2>
+              <p class="text-xs text-khaki-600 mt-1">Masuk menggunakan NIK (16 digit) dan Nama Ibu Kandung yang terdaftar di Data Penduduk.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-khaki-800 mb-1">Nomor Induk Kependudukan (NIK)</label>
+              <div class="relative">
+                <i data-lucide="credit-card" class="w-4 h-4 text-khaki-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="login-warga-nik" type="text" maxlength="16" required placeholder="Contoh: 1805021504900001" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-khaki-300 focus:ring-2 focus:ring-khaki-600 outline-none text-sm bg-khaki-50/40" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-khaki-800 mb-1">Nama Ibu Kandung</label>
+              <div class="relative">
+                <i data-lucide="heart-handshake" class="w-4 h-4 text-khaki-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="login-warga-ibu" type="text" required placeholder="Contoh: SITI AMINAH" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-khaki-300 focus:ring-2 focus:ring-khaki-600 outline-none text-sm bg-khaki-50/40 uppercase" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition">
+              <i data-lucide="log-in" class="w-4 h-4"></i> Masuk Layanan Mandiri
+            </button>
+          </form>
+
+          <form id="form-login-aparatur" onsubmit="handleLoginAparatur(event)" class="hidden space-y-4">
+            <div>
+              <h2 class="text-xl font-extrabold text-khaki-900">Portal Login Aparatur Kampung</h2>
+              <p class="text-xs text-khaki-600 mt-1">Akses untuk Admin Utama, Kepala Kampung, Sekretaris Kampung, dan Operator.</p>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-khaki-800 mb-1">Email Aparatur</label>
+              <div class="relative">
+                <i data-lucide="mail" class="w-4 h-4 text-khaki-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="login-aparatur-email" type="email" required autocomplete="off" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-khaki-300 focus:ring-2 focus:ring-khaki-600 outline-none text-sm bg-khaki-50/40" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-khaki-800 mb-1">Kata Sandi</label>
+              <div class="relative">
+                <i data-lucide="lock" class="w-4 h-4 text-khaki-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="login-aparatur-pass" type="password" required autocomplete="new-password" class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-khaki-300 focus:ring-2 focus:ring-khaki-600 outline-none text-sm bg-khaki-50/40" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-bold text-sm shadow-lg flex items-center justify-center gap-2 transition">
+              <i data-lucide="shield-check" class="w-4 h-4"></i> Masuk Dashboard Aparatur
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+    <footer class="text-center py-4 text-xs text-khaki-200/80">
+      &copy; 2026 Pemerintah Kampung Astra Ksetra, Kec. Menggala, Kab. Tulang Bawang, Lampung &bull; <span class="font-bold text-khaki-100">Created by D14N</span>
+    </footer>
+  </div>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col lg:flex-row">
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-black/40 z-40 lg:hidden"></div>
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-khaki-900 text-khaki-100 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-xl shrink-0">
+      <div class="p-4 border-b border-khaki-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="sidebar-logo" src="" alt="Logo" class="w-10 h-10 rounded-xl bg-white p-1 object-contain shrink-0" />
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-white truncate">SIPAK-AK <span class="text-khaki-300 text-[11px]">v2.8</span></div>
+            <div class="text-[11px] text-khaki-300 truncate">Astra Ksetra • Menggala</div>
+          </div>
+        </div>
+        <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg hover:bg-khaki-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="px-4 py-3 border-b border-khaki-800 bg-khaki-950/40">
+        <div class="text-xs font-bold text-white truncate" id="sidebar-user-name">User</div>
+        <div class="flex items-center justify-between mt-0.5">
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-khaki-700 text-khaki-100 font-semibold" id="sidebar-user-role">Role</span>
+          <span class="text-[10px] text-khaki-400" id="sync-status-badge">Lokal</span>
+        </div>
+      </div>
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto p-3 space-y-1 text-sm"></nav>
+      <div class="p-3 border-t border-khaki-800 space-y-2">
+        <button onclick="handleLogout()" class="w-full py-2.5 px-3 rounded-xl bg-red-600/90 hover:bg-red-700 text-white text-xs font-bold flex items-center justify-center gap-2 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i> Keluar Aplikasi
+        </button>
+        <div class="text-center text-[10px] text-khaki-400">SIPAK-AK v2.8 &bull; <span class="text-khaki-200 font-semibold">Created by D14N</span></div>
+      </div>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-khaki-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl bg-khaki-100 text-khaki-900 hover:bg-khaki-200"><i data-lucide="menu" class="w-5 h-5"></i></button>
+          <div class="min-w-0">
+            <h2 id="page-title" class="text-base sm:text-lg font-extrabold text-khaki-900 truncate">Dashboard</h2>
+            <p id="page-subtitle" class="text-[11px] sm:text-xs text-khaki-600 truncate">Sistem Informasi Pelayanan Administrasi Kampung Astra Ksetra</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="sipak-notify-btn" onclick="enableSipakNotifications()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold transition" title="Aktifkan notifikasi surat">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i><span class="hidden sm:inline">Aktifkan Notifikasi</span>
+          </button>
+          <button onclick="openPublicVerifyModal()" class="hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-khaki-100 hover:bg-khaki-200 text-khaki-900 text-xs font-bold transition">
+            <i data-lucide="qr-code" class="w-4 h-4"></i> Cek QR
+          </button>
+          <div id="live-clock" class="hidden md:block text-xs font-semibold text-khaki-700 bg-khaki-50 border border-khaki-200 px-3 py-2 rounded-xl"></div>
+        </div>
+      </header>
+      <main id="main-content" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto"></main>
+      <footer class="px-6 py-3 border-t border-khaki-200 bg-white/70 text-[11px] text-khaki-600 flex flex-col sm:flex-row items-center justify-between gap-1">
+        <span>Pemerintah Kampung Astra Ksetra, Kec. Menggala, Kab. Tulang Bawang, Lampung</span>
+        <span class="font-bold text-khaki-800">Created by D14N</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- HIDDEN PRINT AREA FOR OFFICIAL LETTER -->
+  <div id="letter-print-area" class="hidden"></div>
+
+  <script>
+    const STORAGE_KEY = 'SIPAK_AK_V28_DB';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyTKj6fK70pKJZQkLcaRT72FEqfSxJGsf7mqA33OEVOG4Ux8tDQv0jkwA9ZwvfNggED/exec';
+    let DB = null;
+    let currentSession = null;
+    let currentPage = 'dashboard';
+    let currentSettingsTab = 'users';
+    let cameraStream = null;
+    let capturedPhotoData = '';
+    let apbkamChartInstance = null;
+    let gasSyncTimer = null;
+    let isGasMenuUnlocked = false;
+    // Bridge aman agar modul Firebase dapat membaca sesi aktif tanpa mengubah alur login.
+    window.getSipakNotificationContext = () => ({ session: currentSession, db: DB });
+
+    const DEFAULT_LOGO_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+        <path d="M50 6 L88 22 V52 C88 74 70 88 50 95 C30 88 12 74 12 52 V22 Z" fill="#59442B" stroke="#D2BF97" stroke-width="4"/>
+        <circle cx="50" cy="48" r="20" fill="#FAF8F3" stroke="#BCA16F" stroke-width="3"/>
+        <text x="50" y="54" font-family="Arial, sans-serif" font-size="16" font-weight="bold" fill="#493926" text-anchor="middle">AK</text>
+      </svg>`
+    );
+
+    const ALL_NAV_APARATUR = [
+      { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard' },
+      { id: 'surat', label: 'Pelayanan Surat', icon: 'file-text' },
+      { id: 'absensi', label: 'Absensi Aparatur', icon: 'camera' },
+      { id: 'persuratan', label: 'Surat Masuk/Keluar', icon: 'mail' },
+      { id: 'penduduk', label: 'Data Penduduk', icon: 'users' },
+      { id: 'pengaduan', label: 'Pengaduan Warga', icon: 'message-square' },
+      { id: 'informasi', label: 'Info & Pengumuman', icon: 'megaphone' },
+      { id: 'tpk', label: 'Kegiatan TPK', icon: 'hammer' },
+      { id: 'agenda', label: 'Agenda Kampung', icon: 'calendar' },
+      { id: 'notulen', label: 'Notulen Rapat', icon: 'clipboard-list' },
+      { id: 'aset', label: 'Inventaris Aset', icon: 'box' },
+      { id: 'bumkam', label: 'Unit BUMKam', icon: 'store' },
+      { id: 'apbkam', label: 'Transparansi APBKam', icon: 'pie-chart' },
+      { id: 'settings', label: 'Pengaturan Admin', icon: 'settings' }
+    ];
+
+    const ALL_NAV_WARGA = [
+      { id: 'warga_dashboard', label: 'Beranda Warga', icon: 'home' },
+      { id: 'warga_ajukan', label: 'Ajukan Surat', icon: 'file-plus' },
+      { id: 'warga_riwayat', label: 'Riwayat & TTE', icon: 'history' },
+      { id: 'warga_pengaduan', label: 'Pengaduan', icon: 'message-square' },
+      { id: 'warga_info', label: 'Pengumuman', icon: 'megaphone' },
+      { id: 'apbkam', label: 'Transparansi APBKam', icon: 'pie-chart' }
+    ];
+
+    function createInitialDB() {
+      const sampleTemplates = [
+        { id: 'TPL-01', kategori: 'A', kode: '470/001/AK', nama: 'Surat Keterangan Domisili', isi: 'Adalah benar-benar warga yang berdomisili di wilayah Kampung Astra Ksetra, Kecamatan Menggala, Kabupaten Tulang Bawang. Surat ini diberikan sebagai Surat Keterangan Domisili untuk keperluan: {{KEPERLUAN}}.', aktif: true },
+        { id: 'TPL-02', kategori: 'A', kode: '470/002/AK', nama: 'Surat Keterangan Usaha (SKU)', isi: 'Adalah benar memiliki dan menjalankan usaha di wilayah Kampung Astra Ksetra. Surat Keterangan Usaha ini diterbitkan untuk keperluan: {{KEPERLUAN}}.', aktif: true },
+        { id: 'TPL-03', kategori: 'B', kode: '474/003/AK', nama: 'Surat Keterangan Tidak Mampu (SKTM)', isi: 'Berdasarkan data kependudukan dan pengamatan di lingkungan Kampung Astra Ksetra, yang bersangkutan benar termasuk keluarga kurang mampu. Surat ini dipergunakan untuk: {{KEPERLUAN}}.', aktif: true },
+        { id: 'TPL-04', kategori: 'C', kode: '472/004/AK', nama: 'Surat Pengantar KTP / KK', isi: 'Yang bersangkutan adalah penduduk Kampung Astra Ksetra yang membutuhkan pengantar pengurusan administrasi kependudukan untuk keperluan: {{KEPERLUAN}}.', aktif: true },
+        { id: 'TPL-05', kategori: 'D', kode: '470/005/AK', nama: 'Surat Keterangan Kelahiran', isi: 'Menerangkan peristiwa kelahiran di wilayah Kampung Astra Ksetra untuk keperluan: {{KEPERLUAN}}.', aktif: true },
+        { id: 'TPL-06', kategori: 'E', kode: '470/006/AK', nama: 'Surat Keterangan Belum Menikah', isi: 'Menerangkan bahwa yang bersangkutan hingga saat surat ini diterbitkan berstatus belum pernah menikah, untuk keperluan: {{KEPERLUAN}}.', aktif: true }
+      ];
+
+      return {
+        identity: {
+          kabupaten: 'Tulang Bawang',
+          kecamatan: 'Menggala',
+          kampung: 'Astra Ksetra',
+          alamat: 'Jl. Lintas Timur KM. 122 Kampung Astra Ksetra, Kec. Menggala, Kab. Tulang Bawang, Lampung',
+          email: 'pemkam.astraksetra@gmail.com',
+          telepon: '0812-7890-1234',
+          kakam: 'HENDRI',
+          sekdes: 'WAHYU SAPUTRA',
+          adminNama: 'YOHANES',
+          logo: DEFAULT_LOGO_SVG
+        },
+        gasConfig: { url: DEFAULT_GAS_URL, autoSync: true, autoDailyBackup: true, lastDailyBackupDate: '', lockPassword: 'pasword1234' },
+        users: [
+          { id: 'USR-01', nama: 'Yohanes', jabatan: 'Admin Utama SIPAK-AK', email: 'admin@astraksetra.desa.id', password: 'admin123', role: 'admin', aktif: true, permissions: ALL_NAV_APARATUR.map(n => n.id) },
+          { id: 'USR-02', nama: 'Wahyu Saputra', jabatan: 'Sekretaris Kampung', email: 'sekdes@astraksetra.desa.id', password: 'sekdes123', role: 'sekdes', aktif: true, permissions: ['dashboard', 'surat', 'absensi', 'persuratan', 'penduduk', 'pengaduan', 'agenda', 'notulen', 'apbkam'] },
+          { id: 'USR-03', nama: 'Hendri', jabatan: 'Kepala Kampung', email: 'kakam@astraksetra.desa.id', password: 'kakam123', role: 'kakam', aktif: true, permissions: ['dashboard', 'surat', 'absensi', 'persuratan', 'penduduk', 'pengaduan', 'tpk', 'apbkam'] },
+          { id: 'USR-04', nama: 'Dian Pratama', jabatan: 'Operator Pelayanan', email: 'operator@astraksetra.desa.id', password: 'op123', role: 'operator', aktif: true, permissions: ['dashboard', 'surat', 'absensi', 'penduduk', 'pengaduan', 'informasi'] }
+        ],
+        residents: [],
+        templates: sampleTemplates,
+        requests: [],
+        absensi: [],
+        persuratan: [],
+        pengaduan: [],
+        informasi: [],
+        tpk: [],
+        agenda: [],
+        notulen: [],
+        aset: [],
+        bumkam: [],
+        apbkam: []
+      };
+    }
+
+    function loadDB() {
+      try {
+        const raw = window.localStorage ? localStorage.getItem(STORAGE_KEY) : null;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object' || !parsed.identity || !Array.isArray(parsed.users)) throw new Error('Struktur database lokal tidak valid');
+          DB = parsed;
+          if (!DB.gasConfig || typeof DB.gasConfig !== 'object') DB.gasConfig = {};
+          if (!DB.gasConfig.url) DB.gasConfig.url = DEFAULT_GAS_URL;
+          if (typeof DB.gasConfig.autoSync !== 'boolean') DB.gasConfig.autoSync = false;
+          const collections = ['residents','templates','requests','absensi','persuratan','pengaduan','informasi','tpk','agenda','notulen','aset','bumkam','apbkam'];
+          collections.forEach(key => { if (!Array.isArray(DB[key])) DB[key] = []; });
+          if (!DB.identity.logo) DB.identity.logo = DEFAULT_LOGO_SVG;
+        } else {
+          DB = createInitialDB();
+          saveDB(true);
+        }
+      } catch (e) {
+        console.error('Database lokal gagal dibaca:', e);
+        DB = createInitialDB();
+        try { saveDB(true); } catch (_) {}
+        if (document.getElementById('toast-container')) showToast('Data lokal tidak terbaca. Database awal dimuat; pulihkan backup JSON bila tersedia.', 'warning');
+      }
+    }
+
+    function saveDB(skipAutoSync = false) {
+      try {
+        if (!window.localStorage) throw new Error('Penyimpanan browser tidak tersedia');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(DB));
+        if (!skipAutoSync && DB?.gasConfig?.url && DB?.gasConfig?.autoSync) scheduleAutoSyncToGas();
+        return true;
+      } catch (e) {
+        console.error('Simpan database gagal:', e);
+        if (typeof showToast === 'function') showToast('Gagal menyimpan data. Periksa ruang penyimpanan browser: ' + e.message, 'error');
+        return false;
+      }
+    }
+
+    function scheduleAutoSyncToGas() {
+      clearTimeout(gasSyncTimer);
+      gasSyncTimer = setTimeout(() => {
+        pushDbToGas(true);
+      }, 1500);
+    }
+
+    // Menggabungkan database lokal & server berdasarkan id agar data dari komputer lain tidak terhapus
+    function mergeDatabases(localDb, remoteDb) {
+      if (!remoteDb || !remoteDb.identity || !remoteDb.users) return localDb;
+      const merged = { ...remoteDb, ...localDb };
+      merged.identity = { ...remoteDb.identity, ...localDb.identity };
+      merged.gasConfig = { ...remoteDb.gasConfig, ...localDb.gasConfig };
+      const collections = [
+        'users', 'residents', 'templates', 'requests', 'absensi', 'persuratan',
+        'pengaduan', 'informasi', 'tpk', 'agenda', 'notulen', 'aset', 'bumkam', 'apbkam'
+      ];
+      // Catatan penghapusan (tombstone) wajib ikut tersimpan ke server.
+      // Tanpa ini, merge berbasis gabungan akan menghidupkan kembali data yang dihapus.
+      const tombstoneMap = new Map();
+      [...(Array.isArray(remoteDb._deletedRecords) ? remoteDb._deletedRecords : []),
+        ...(Array.isArray(localDb._deletedRecords) ? localDb._deletedRecords : [])]
+        .forEach(item => {
+          if (!item || !item.collection || !item.id) return;
+          const key = `${item.collection}::${item.id}`;
+          const prev = tombstoneMap.get(key);
+          if (!prev || String(item.deletedAt || '') > String(prev.deletedAt || '')) tombstoneMap.set(key, item);
+        });
+      merged._deletedRecords = Array.from(tombstoneMap.values());
+      collections.forEach(col => {
+        const localArr = Array.isArray(localDb[col]) ? localDb[col] : [];
+        const remoteArr = Array.isArray(remoteDb[col]) ? remoteDb[col] : [];
+        const map = new Map();
+        remoteArr.forEach(item => { if (item && item.id) map.set(item.id, item); });
+        localArr.forEach(item => { if (item && item.id) map.set(item.id, item); });
+        const deletedIds = new Set(merged._deletedRecords.filter(x => x.collection === col).map(x => String(x.id)));
+        merged[col] = Array.from(map.values()).filter(item => !deletedIds.has(String(item.id)));
+      });
+      return merged;
+    }
+
+    let gasSyncInProgress = false;
+    async function pushDbToGas(silent = false) {
+      const url = DB?.gasConfig?.url;
+      if (gasSyncInProgress) return;
+      if (!url || !/^https:\/\/script\.google\.com\/macros\/s\//i.test(url)) {
+        if (!silent) showToast('URL Web App Google Apps Script tidak valid.', 'warning');
+        return;
+      }
+      if (!url) {
+        if (!silent) showToast('URL Web App GAS belum diatur.', 'warning');
+        return;
+      }
+      gasSyncInProgress = true;
+      const badge = document.getElementById('sync-status-badge');
+      if (badge) { badge.textContent = 'Menyinkronkan...'; badge.className = 'text-[10px] font-bold text-amber-300'; }
+      try {
+        // Tarik versi terbaru dari server terlebih dahulu lalu lakukan smart merge
+        let payloadToPush = DB;
+        try {
+          const checkRes = await fetch(url, { method: 'GET' });
+          if (checkRes.ok) {
+            const remoteText = await checkRes.text();
+            const remoteDb = JSON.parse(remoteText);
+            if (remoteDb && remoteDb.identity && remoteDb.users) {
+              payloadToPush = mergeDatabases(DB, remoteDb);
+              DB = payloadToPush;
+              saveDB(true);
+            }
+          }
+        } catch (_) {
+          // Jika gagal menarik, tetap lanjut kirim DB lokal
+        }
+
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payloadToPush)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.status !== 'error') {
+          if (badge) { badge.textContent = 'Tersinkron'; badge.className = 'text-[10px] font-bold text-emerald-300'; }
+          if (!silent) showToast('Database berhasil digabung & dikirim ke Google Sheet!');
+          return true;
+        } else {
+          throw new Error(data.message || `HTTP ${res.status}`);
+        }
+      } catch (e) {
+        if (badge) { badge.textContent = 'Gagal Sync'; badge.className = 'text-[10px] font-bold text-red-300'; }
+        if (!silent) showToast('Gagal mengirim ke Google Sheet: ' + e.message, 'error');
+        return false;
+      } finally {
+        gasSyncInProgress = false;
+      }
+    }
+
+    async function pullDbFromGas() {
+      const url = DB?.gasConfig?.url;
+      if (!url) { showToast('Masukkan URL Web App GAS terlebih dahulu.', 'warning'); return; }
+      showToast('Menarik data terbaru dari Google Sheet...', 'info');
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        const text = await res.text();
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.identity && parsed.users) {
+          DB = mergeDatabases(DB, parsed);
+          saveDB(true);
+          updateSyncBadge();
+          showToast('Data terbaru dari Google Sheet berhasil dimuat!');
+          navigate(currentPage);
+        } else {
+          showToast('Belum ada cadangan database di Sheet DB_BACKUP.', 'warning');
+        }
+      } catch (e) {
+        showToast('Gagal menarik data dari Sheet: ' + e.message, 'error');
+      }
+    }
+
+    async function runDailyJsonBackupToDrive(silent = false) {
+      const url = DB?.gasConfig?.url;
+      if (!url) {
+        if (!silent) showToast('URL Web App GAS belum diatur.', 'warning');
+        return;
+      }
+      const today = nowTimestamp().split(' ')[0];
+      if (!silent) showToast('Menyimpan file Backup JSON harian ke Google Drive...', 'info');
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'dailyBackup',
+            fileName: `BACKUP_SIPAK_AK_${today}.json`,
+            payload: DB
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.status === 'success') {
+          DB.gasConfig.lastDailyBackupDate = today;
+          saveDB(true);
+          const lbl = document.getElementById('last-daily-backup-label');
+          if (lbl) lbl.textContent = formatTanggalIndonesia(today) + ' (Tersimpan di Drive)';
+          if (!silent) showToast(`Backup harian ${data.fileName || today} berhasil disimpan di Google Drive!`);
+        } else {
+          throw new Error(data.message || `HTTP ${res.status}`);
+        }
+      } catch (e) {
+        if (!silent) showToast('Gagal backup harian ke Drive: ' + e.message, 'error');
+      }
+    }
+
+    function checkScheduledDailyBackup() {
+      if (!DB?.gasConfig?.url || DB?.gasConfig?.autoDailyBackup === false) return;
+      const now = new Date();
+      const today = nowTimestamp().split(' ')[0];
+      // Jalankan otomatis jika sudah pukul 12:00 siang atau lebih & hari ini belum dibackup
+      if (now.getHours() >= 12 && DB.gasConfig.lastDailyBackupDate !== today) {
+        runDailyJsonBackupToDrive(true);
+      }
+    }
+
+    // Helper Utilities
+    function uid(prefix = 'ID') {
+      return `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function nowTimestamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatTanggalIndonesia(dateStr) {
+      if (!dateStr) return '-';
+      const clean = String(dateStr).split(' ')[0];
+      const parts = clean.split('-');
+      if (parts.length !== 3) return dateStr;
+      const bulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      const y = parts[0];
+      const m = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      return `${day} ${bulan[m] || parts[1]} ${y}`;
+    }
+
+    function formatRupiah(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function badgeStatus(status) {
+      const s = String(status || '').toLowerCase();
+      let cls = 'bg-khaki-100 text-khaki-800';
+      if (['selesai', 'aktif', 'diterima', 'terkirim', 'baik', 'masuk', 'sah'].some(k => s.includes(k))) cls = 'bg-emerald-100 text-emerald-800';
+      else if (['diproses', 'berjalan', 'verifikasi', 'terjadwal', 'pulang'].some(k => s.includes(k))) cls = 'bg-blue-100 text-blue-800';
+      else if (['diajukan', 'menunggu', 'dinas luar', 'rusak ringan', 'pengumuman'].some(k => s.includes(k))) cls = 'bg-amber-100 text-amber-800';
+      else if (['ditolak', 'nonaktif', 'rusak berat', 'darurat'].some(k => s.includes(k))) cls = 'bg-red-100 text-red-700';
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${escapeHtml(status || '-')}</span>`;
+    }
+
+    function statCard(label, value, icon, colorClass = 'bg-khaki-800 text-white') {
+      return `
+        <div class="bg-white rounded-2xl border border-khaki-200 p-4 shadow-sm flex items-center gap-4">
+          <div class="w-12 h-12 rounded-xl ${colorClass} flex items-center justify-center shrink-0">
+            <i data-lucide="${icon}" class="w-6 h-6"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-khaki-600 truncate">${escapeHtml(label)}</div>
+            <div class="text-xl font-extrabold text-khaki-900 truncate">${escapeHtml(value)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-800 text-white border-emerald-600',
+        error: 'bg-red-700 text-white border-red-500',
+        warning: 'bg-amber-600 text-white border-amber-400',
+        info: 'bg-khaki-800 text-white border-khaki-600'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-enter pointer-events-auto px-4 py-3 rounded-xl shadow-xl border text-xs font-bold ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3500);
+    }
+
+    function openModal(title, bodyHtml, footerHtml = '', maxWidthClass = 'max-w-3xl') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-footer').innerHTML = footerHtml || `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Tutup</button>`;
+      const card = document.getElementById('modal-card');
+      card.className = `bg-white rounded-2xl shadow-2xl border border-khaki-200 w-full ${maxWidthClass} max-h-[92vh] flex flex-col overflow-hidden`;
+      document.getElementById('modal-root').classList.remove('hidden');
+      if (window.lucide?.createIcons) window.lucide.createIcons();
+    }
+
+    function closeModal() {
+      document.getElementById('modal-root').classList.add('hidden');
+    }
+
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebar-backdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    function switchAuthTab(tab) {
+      const fw = document.getElementById('form-login-warga');
+      const fa = document.getElementById('form-login-aparatur');
+      const tw = document.getElementById('tab-login-warga');
+      const ta = document.getElementById('tab-login-aparatur');
+      if (tab === 'warga') {
+        fw.classList.remove('hidden');
+        fa.classList.add('hidden');
+        tw.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-khaki-800 text-white shadow';
+        ta.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-khaki-800 hover:bg-khaki-200/70';
+      } else {
+        fa.classList.remove('hidden');
+        fw.classList.add('hidden');
+        ta.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition bg-khaki-800 text-white shadow';
+        tw.className = 'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition text-khaki-800 hover:bg-khaki-200/70';
+      }
+    }
+
+    function fillDemoWarga(nik, ibu) { document.getElementById('login-warga-nik').value = nik; document.getElementById('login-warga-ibu').value = ibu; }
+    function fillDemoAparatur(email, pass) { document.getElementById('login-aparatur-email').value = email; document.getElementById('login-aparatur-pass').value = pass; }
+
+    function handleLoginWarga(e) {
+      e.preventDefault();
+      const nik = document.getElementById('login-warga-nik').value.trim();
+      const ibu = document.getElementById('login-warga-ibu').value.trim().toUpperCase();
+      const found = DB.residents.find(r => r.nik === nik && r.ibu.toUpperCase() === ibu);
+      if (!found) { showToast('NIK atau Nama Ibu Kandung tidak cocok dengan Data Penduduk.', 'error'); return; }
+      currentSession = { mode: 'warga', user: found };
+      enterApp();
+    }
+
+    function handleLoginAparatur(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-aparatur-email').value.trim().toLowerCase();
+      const pass = document.getElementById('login-aparatur-pass').value;
+      const found = DB.users.find(u => u.email.toLowerCase() === email && u.password === pass && u.aktif);
+      if (!found) { showToast('Email, kata sandi salah, atau akun tidak aktif.', 'error'); return; }
+      currentSession = { mode: 'aparatur', user: found };
+      enterApp();
+    }
+
+    function updateSyncBadge() {
+      const badge = document.getElementById('sync-status-badge');
+      if (!badge) return;
+      if (DB.gasConfig?.url) {
+        badge.textContent = 'GAS Terhubung';
+        badge.className = 'text-[10px] font-bold text-emerald-300';
+      } else {
+        badge.textContent = 'Lokal';
+        badge.className = 'text-[10px] text-khaki-400';
+      }
+    }
+
+    function enterApp() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('app-screen').classList.remove('hidden');
+      document.getElementById('sidebar-logo').src = DB.identity.logo || DEFAULT_LOGO_SVG;
+      document.getElementById('sidebar-user-name').textContent = currentSession.user.nama;
+      document.getElementById('sidebar-user-role').textContent = currentSession.mode === 'warga' ? 'Warga Mandiri' : currentSession.user.jabatan;
+      updateSyncBadge();
+      renderSidebarNav();
+      navigate(currentSession.mode === 'warga' ? 'warga_dashboard' : 'dashboard');
+      showToast(`Selamat datang, ${currentSession.user.nama}!`);
+    }
+
+    function handleLogout() {
+      stopCameraStream();
+      currentSession = null;
+      isGasMenuUnlocked = false;
+      document.getElementById('app-screen').classList.add('hidden');
+      document.getElementById('auth-screen').classList.remove('hidden');
+      showToast('Anda telah keluar dari aplikasi.', 'info');
+    }
+
+    function renderSidebarNav() {
+      const nav = document.getElementById('sidebar-nav');
+      const items = currentSession.mode === 'warga'
+        ? ALL_NAV_WARGA
+        : ALL_NAV_APARATUR.filter(n => currentSession.user.role === 'admin' || (currentSession.user.permissions || []).includes(n.id));
+      nav.innerHTML = items.map(item => `
+        <button onclick="navigate('${item.id}')" data-nav="${item.id}"
+          class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-semibold text-xs transition ${currentPage === item.id ? 'bg-khaki-700 text-white shadow' : 'text-khaki-200 hover:bg-khaki-800 hover:text-white'}">
+          <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0"></i>
+          <span class="truncate">${escapeHtml(item.label)}</span>
+        </button>
+      `).join('');
+      if (window.lucide?.createIcons) window.lucide.createIcons();
+    }
+
+    function navigate(page) {
+      if (currentPage === 'absensi' && page !== 'absensi') stopCameraStream();
+      currentPage = page;
+      toggleSidebar(false);
+      renderSidebarNav();
+      const el = document.getElementById('main-content');
+      const titles = {
+        dashboard: ['Dashboard Utama', 'Ringkasan layanan administrasi & kelembagaan'],
+        surat: ['Pelayanan Surat & TTE QR', 'Verifikasi berjenjang, cetak rapi & PDF terkunci'],
+        absensi: ['Absensi Swafoto Aparatur', 'Presensi kamera depan tanpa GPS'],
+        persuratan: ['Surat Masuk & Keluar', 'Buku agenda surat dinas dan disposisi'],
+        penduduk: ['Database Penduduk', 'Data warga dan status penerima bansos'],
+        pengaduan: ['Pengaduan & Aspirasi', 'Tindak lanjut laporan masyarakat'],
+        informasi: ['Informasi & Pengumuman', 'Kelola pengumuman publik warga'],
+        tpk: ['Laporan Kegiatan TPK', 'Progres fisik dan anggaran kegiatan'],
+        agenda: ['Agenda Kampung', 'Jadwal rapat dan kegiatan desa'],
+        notulen: ['Notulen Rapat', 'Arsip keputusan musyawarah'],
+        aset: ['Inventaris Aset', 'Pencatatan barang milik kampung'],
+        bumkam: ['Unit Usaha BUMKam', 'Monitoring omzet dan pengelola'],
+        apbkam: ['Transparansi APBKam', 'Visualisasi pendapatan dan belanja'],
+        settings: ['Pengaturan Admin', 'User, template surat, kop surat & sinkronisasi GAS'],
+        warga_dashboard: ['Beranda Warga', 'Layanan mandiri 24 jam Kampung Astra Ksetra'],
+        warga_ajukan: ['Ajukan Surat Mandiri', 'Pilih jenis surat kategori A–K'],
+        warga_riwayat: ['Riwayat & Unduh TTE', 'Lacak status dan unduh surat resmi'],
+        warga_pengaduan: ['Pengaduan Warga', 'Sampaikan aspirasi Anda'],
+        warga_info: ['Pengumuman Resmi', 'Informasi terbaru Kampung Astra Ksetra']
+      };
+      const [t, s] = titles[page] || ['SIPAK-AK v2.8', 'Kampung Astra Ksetra'];
+      document.getElementById('page-title').textContent = t;
+      document.getElementById('page-subtitle').textContent = s;
+
+      switch (page) {
+        case 'dashboard': renderDashboard(el); break;
+        case 'surat': renderSuratModule(el); break;
+        case 'absensi': renderAbsensiModule(el); break;
+        case 'persuratan': renderPersuratanModule(el); break;
+        case 'penduduk': renderPendudukModule(el); break;
+        case 'pengaduan': renderPengaduanModule(el); break;
+        case 'informasi': renderInformasiModule(el); break;
+        case 'tpk': renderTpkModule(el); break;
+        case 'agenda': renderAgendaModule(el); break;
+        case 'notulen': renderNotulenModule(el); break;
+        case 'aset': renderAsetModule(el); break;
+        case 'bumkam': renderBumkamModule(el); break;
+        case 'apbkam': renderApbkamModule(el); break;
+        case 'settings': renderSettingsModule(el); break;
+        case 'warga_dashboard': renderWargaDashboard(el); break;
+        case 'warga_ajukan': renderWargaAjukan(el); break;
+        case 'warga_riwayat': renderWargaRiwayat(el); break;
+        case 'warga_pengaduan': renderWargaPengaduan(el); break;
+        case 'warga_info': renderWargaInfo(el); break;
+        default: renderDashboard(el);
+      }
+      if (window.lucide?.createIcons) window.lucide.createIcons();
+    }
+
+    function renderDashboard(el) {
+      const selesai = DB.requests.filter(r => r.status === 'Selesai').length;
+      const menunggu = DB.requests.filter(r => r.status !== 'Selesai').length;
+      el.innerHTML = `
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          ${statCard('Total Penduduk', DB.residents.length + ' Jiwa', 'users', 'bg-khaki-800 text-white')}
+          ${statCard('Surat Selesai (TTE)', selesai + ' Surat', 'file-check', 'bg-emerald-700 text-white')}
+          ${statCard('Menunggu Proses', menunggu + ' Surat', 'clock', 'bg-amber-600 text-white')}
+          ${statCard('Template Surat', DB.templates.length + ' Jenis', 'files', 'bg-blue-700 text-white')}
+        </div>
+        <div class="bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-khaki-100 flex items-center justify-between">
+            <h3 class="font-extrabold text-sm text-khaki-900">Pengajuan Surat Terbaru</h3>
+            <button onclick="openNewRequestModal()" class="px-3.5 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white text-xs font-bold">+ Buat Surat Baru</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-khaki-50 text-khaki-700 uppercase">
+                <tr><th class="px-4 py-3">Nomor</th><th class="px-4 py-3">Jenis Surat</th><th class="px-4 py-3">Pemohon</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+              </thead>
+              <tbody class="divide-y divide-khaki-100">
+                ${DB.requests.slice(0, 6).map(r => `
+                  <tr class="hover:bg-khaki-50/50">
+                    <td class="px-4 py-3 font-mono font-bold">${escapeHtml(r.nomor)}</td>
+                    <td class="px-4 py-3 font-semibold">${escapeHtml(r.jenis)}</td>
+                    <td class="px-4 py-3">${escapeHtml(r.nama)}</td>
+                    <td class="px-4 py-3">${badgeStatus(r.status)}</td>
+                    <td class="px-4 py-3 text-right"><button onclick="openLetterPreview('${r.id}')" class="px-3 py-1.5 rounded-lg bg-khaki-800 text-white font-bold">Pratinjau / TTE</button></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSuratModule(el) {
+      el.innerHTML = `
+        <div class="bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-khaki-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-sm text-khaki-900">Daftar Pelayanan Surat & Verifikasi TTE</h3>
+              <p class="text-[11px] text-khaki-500">Klik Pratinjau untuk melihat surat resmi, QR Code TTE, cetak, atau unduh PDF terkunci.</p>
+            </div>
+            <button onclick="openNewRequestModal()" class="px-4 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white text-xs font-bold">+ Tambah Pengajuan</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-khaki-50 text-khaki-700 uppercase">
+                <tr><th class="px-4 py-3">Nomor & Tanggal</th><th class="px-4 py-3">Jenis Surat</th><th class="px-4 py-3">Pemohon</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr>
+              </thead>
+              <tbody class="divide-y divide-khaki-100">
+                ${DB.requests.map(r => `
+                  <tr class="hover:bg-khaki-50/50">
+                    <td class="px-4 py-3"><div class="font-mono font-bold">${escapeHtml(r.nomor)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(formatTanggalIndonesia(r.createdAt))}</div></td>
+                    <td class="px-4 py-3 font-semibold">${escapeHtml(r.jenis)}</td>
+                    <td class="px-4 py-3"><div class="font-bold">${escapeHtml(r.nama)}</div><div class="text-[11px] text-khaki-500 font-mono">${escapeHtml(r.nik)}</div></td>
+                    <td class="px-4 py-3">${badgeStatus(r.status)}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                      ${currentSession?.user?.role === 'sekdes' && r.status === 'Diajukan' ? `<button onclick="verifyLetterBySekdes('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-700 text-white font-bold">Verifikasi Sekdes</button>` : ''}
+                      ${currentSession?.user?.role === 'kakam' && r.status === 'Diverifikasi Sekdes' ? `<button onclick="approveLetterTTE('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 text-white font-bold">Tanda Tangani TTE</button>` : ''}
+                      <button onclick="openLetterPreview('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-khaki-800 text-white font-bold">Pratinjau</button>
+                      <button onclick="deleteSimpleItem('requests','${r.id}','surat')" class="px-2.5 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold">Hapus</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openNewRequestModal(wargaObj = null, defaultTemplateId = null) {
+      const w = wargaObj || DB.residents[0] || { nik: '', nama: '', jk: 'Laki-laki', ttl: '', agama: 'Islam', pekerjaan: '', alamat: '' };
+      const body = `
+        <form id="new-req-form" onsubmit="submitNewRequest(event)" class="space-y-3 text-xs">
+          <div>
+            <label class="block font-bold mb-1">Jenis Surat (Template A–K)</label>
+            <select id="nr-tpl" class="w-full px-3 py-2 rounded-xl border border-khaki-300">
+              ${DB.templates.filter(t => t.aktif).map(t => `<option value="${t.id}" ${defaultTemplateId === t.id ? 'selected' : ''}>[${t.kategori}] ${escapeHtml(t.nama)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="block font-bold mb-1">Nama Lengkap</label><input id="nr-nama" required value="${escapeHtml(w.nama)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+            <div><label class="block font-bold mb-1">NIK (16 Digit)</label><input id="nr-nik" required value="${escapeHtml(w.nik)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="block font-bold mb-1">Jenis Kelamin</label><select id="nr-jk" class="w-full px-3 py-2 rounded-xl border border-khaki-300"><option ${w.jk==='Laki-laki'?'selected':''}>Laki-laki</option><option ${w.jk==='Perempuan'?'selected':''}>Perempuan</option></select></div>
+            <div><label class="block font-bold mb-1">Tempat/Tgl Lahir</label><input id="nr-ttl" value="${escapeHtml(w.ttl)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="block font-bold mb-1">Agama</label><input id="nr-agama" value="${escapeHtml(w.agama || 'Islam')}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+            <div><label class="block font-bold mb-1">Pekerjaan</label><input id="nr-pekerjaan" value="${escapeHtml(w.pekerjaan)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          </div>
+          <div><label class="block font-bold mb-1">Alamat</label><input id="nr-alamat" value="${escapeHtml(w.alamat)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          <div><label class="block font-bold mb-1">Keperluan</label><input id="nr-keperluan" required placeholder="Contoh: Mendaftar Sekolah / Pengajuan Bank" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+        </form>
+      `;
+      const footer = `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Batal</button>
+        <button type="submit" form="new-req-form" class="px-4 py-2 rounded-xl bg-khaki-800 text-white text-xs font-bold">Ajukan Surat</button>
+      `;
+      openModal('Buat Pengajuan Surat Baru', body, footer, 'max-w-xl');
+    }
+
+    function submitNewRequest(e) {
+      e.preventDefault();
+      const tpl = DB.templates.find(t => t.id === document.getElementById('nr-tpl').value) || DB.templates[0];
+      const seq = String(DB.requests.length + 1).padStart(3, '0');
+      const request = {
+        id: uid('REQ'),
+        nomor: `470/${seq}/AK/2026`,
+        templateId: tpl.id,
+        jenis: tpl.nama,
+        nama: document.getElementById('nr-nama').value.trim(),
+        nik: document.getElementById('nr-nik').value.trim(),
+        jk: document.getElementById('nr-jk').value,
+        ttl: document.getElementById('nr-ttl').value.trim(),
+        agama: document.getElementById('nr-agama').value.trim(),
+        pekerjaan: document.getElementById('nr-pekerjaan').value.trim(),
+        alamat: document.getElementById('nr-alamat').value.trim(),
+        keperluan: document.getElementById('nr-keperluan').value.trim(),
+        // Tidak boleh ada TTE saat pengajuan dibuat. Semua pengajuan wajib diverifikasi Sekdes.
+        status: 'Diajukan',
+        createdAt: nowTimestamp().split(' ')[0],
+        submittedBy: currentSession?.user?.nama || 'Pemohon',
+        // Identitas pemohon dipakai backend untuk mengirim notifikasi saat surat selesai.
+        userId: String(currentSession?.user?.id || currentSession?.user?.nik || ''),
+        pemohonId: String(currentSession?.user?.id || currentSession?.user?.nik || ''),
+        email: String(currentSession?.user?.email || ''),
+        emailPemohon: String(currentSession?.user?.email || ''),
+        verifiedBy: '',
+        verifiedAt: '',
+        signedBy: '',
+        signedRole: '',
+        signedAt: '',
+        tteCode: ''
+      };
+      DB.requests.unshift(request);
+      if (!saveDB()) {
+        DB.requests = DB.requests.filter(r => r.id !== request.id);
+        showToast('Pengajuan gagal disimpan. Silakan coba kembali.', 'error');
+        return;
+      }
+      closeModal();
+      showToast('Pengajuan surat berhasil dibuat dan menunggu verifikasi Sekretaris Kampung.');
+      navigate(currentSession.mode === 'warga' ? 'warga_riwayat' : 'surat');
+    }
+
+    function verifyLetterBySekdes(id) {
+      const role = currentSession?.user?.role;
+      if (role !== 'sekdes') {
+        showToast('Hanya Sekretaris Kampung yang dapat memverifikasi pengajuan surat.', 'error');
+        return;
+      }
+      const req = DB.requests.find(r => String(r.id) === String(id));
+      if (!req) return;
+      if (req.status !== 'Diajukan') {
+        showToast('Surat tidak berada pada tahap menunggu verifikasi Sekdes.', 'warning');
+        return;
+      }
+      req.status = 'Diverifikasi Sekdes';
+      req.verifiedBy = currentSession.user.nama;
+      req.verifiedAt = nowTimestamp();
+      // TTE tetap kosong sampai Kepala Kampung menandatangani.
+      req.signedBy = '';
+      req.signedRole = '';
+      req.signedAt = '';
+      req.tteCode = '';
+      if (!saveDB()) {
+        req.status = 'Diajukan';
+        req.verifiedBy = '';
+        req.verifiedAt = '';
+        showToast('Verifikasi gagal disimpan.', 'error');
+        return;
+      }
+      showToast('Verifikasi Sekdes berhasil. Surat sekarang menunggu tanda tangan Kepala Kampung.');
+      navigate('surat');
+    }
+
+    function approveLetterTTE(id) {
+      const role = currentSession?.user?.role;
+      if (role !== 'kakam') {
+        showToast('Hanya Kepala Kampung yang dapat memberikan tanda tangan TTE.', 'error');
+        return;
+      }
+      const req = DB.requests.find(r => String(r.id) === String(id));
+      if (!req) return;
+      if (req.status !== 'Diverifikasi Sekdes') {
+        showToast('TTE ditolak. Surat harus diverifikasi Sekdes terlebih dahulu.', 'warning');
+        return;
+      }
+      req.status = 'Selesai';
+      req.signedBy = currentSession.user.nama || DB.identity.kakam;
+      req.signedRole = `Kepala Kampung ${DB.identity.kampung}`;
+      req.signedAt = nowTimestamp();
+      req.tteCode = `TTE-AK-${Math.floor(10000000 + Math.random() * 89999999)}`;
+      if (!saveDB()) {
+        req.status = 'Diverifikasi Sekdes';
+        req.signedBy = '';
+        req.signedRole = '';
+        req.signedAt = '';
+        req.tteCode = '';
+        showToast('TTE gagal disimpan. Silakan coba kembali.', 'error');
+        return;
+      }
+      showToast('Surat berhasil ditandatangani Kepala Kampung dengan TTE Barcode.');
+      navigate('surat');
+    }
+
+    function buildTteQrPayload(req) {
+      return [
+        `VERIFIKASI TTE RESMI`, `Pemkam ${DB.identity.kampung}`, `Kode: ${req.tteCode || '-'}`,
+        `Surat: ${req.jenis}`, `No: ${req.nomor}`, `Pemohon: ${req.nama}`, `NIK: ${req.nik}`,
+        `Penandatangan: ${req.signedBy || DB.identity.kakam}`,
+        `Jabatan: ${req.signedRole || 'Kepala Kampung ' + DB.identity.kampung}`,
+        `Tgl Sah: ${formatTanggalIndonesia(req.createdAt)}`, `Status: SAH & TERVERIFIKASI`
+      ].join('\n');
+    }
+
+    function generateQrDataUrl(text) {
+      if (typeof window.qrcode !== 'function') return '';
+      const qr = window.qrcode(0, 'L');
+      qr.addData(text); qr.make();
+      const count = qr.getModuleCount();
+      const cellSize = 4, margin = 10;
+      const size = count * cellSize + margin * 2;
+      const canvas = document.createElement('canvas');
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#000000';
+      for (let r = 0; r < count; r++) for (let c = 0; c < count; c++) if (qr.isDark(r, c)) ctx.fillRect(margin + c * cellSize, margin + r * cellSize, cellSize, cellSize);
+      return canvas.toDataURL('image/png');
+    }
+
+    function openLetterPreview(id) {
+      const req = DB.requests.find(r => r.id === id);
+      if (!req) return;
+      const tpl = DB.templates.find(t => t.id === req.templateId);
+      const isTteSigned = req.status === 'Selesai' && !!req.tteCode && !!req.signedBy && !!req.signedAt;
+      const qrImg = isTteSigned ? generateQrDataUrl(buildTteQrPayload(req)) : '';
+      const tglIndo = formatTanggalIndonesia(req.createdAt);
+      let rawBody = tpl?.isi || 'Adalah benar-benar warga Kampung Astra Ksetra untuk keperluan: {{KEPERLUAN}}.';
+      const markerIdx = rawBody.search(/Adalah benar|Menerangkan bahwa|Yang bersangkutan adalah|Berdasarkan data/i);
+      if (markerIdx > 0 && /Nama Lengkap\s*:/i.test(rawBody)) rawBody = rawBody.slice(markerIdx);
+      rawBody = rawBody.replace(/Demikian surat keterangan ini dibuat[\s\S]*$/i, '').trim();
+      const bodyText = rawBody
+        .replace(/\{\{NAMA\}\}/g, req.nama || '-').replace(/\{\{NIK\}\}/g, req.nik || '-')
+        .replace(/\{\{JK\}\}/g, req.jk || '-').replace(/\{\{TTL\}\}/g, req.ttl || '-')
+        .replace(/\{\{AGAMA\}\}/g, req.agama || 'Islam').replace(/\{\{PEKERJAAN\}\}/g, req.pekerjaan || '-')
+        .replace(/\{\{ALAMAT\}\}/g, req.alamat || '-').replace(/\{\{KEPERLUAN\}\}/g, req.keperluan || '-');
+
+      const letterHtml = `
+        <div id="letter-canvas-node" class="bg-white font-formal text-black mx-auto max-w-[760px] p-6 sm:p-10 border border-gray-200 shadow-sm leading-relaxed text-[14px]">
+          <div class="flex items-center gap-4 pb-3 border-b-[3px] border-black mb-1">
+            <img src="${DB.identity.logo || DEFAULT_LOGO_SVG}" class="w-16 h-16 object-contain shrink-0" />
+            <div class="flex-1 text-center leading-tight">
+              <div class="text-[15px] font-bold uppercase tracking-wide">PEMERINTAH KABUPATEN ${escapeHtml(DB.identity.kabupaten.toUpperCase())}</div>
+              <div class="text-[15px] font-bold uppercase tracking-wide">KECAMATAN ${escapeHtml(DB.identity.kecamatan.toUpperCase())}</div>
+              <div class="text-[19px] font-bold uppercase tracking-wider">KAMPUNG ${escapeHtml(DB.identity.kampung.toUpperCase())}</div>
+              <div class="text-[11px] mt-1">${escapeHtml(DB.identity.alamat)}</div>
+            </div>
+          </div>
+          <div class="border-b border-black mb-6"></div>
+          <div class="text-center mb-5">
+            <div class="text-[16px] font-bold uppercase underline">${escapeHtml(req.jenis)}</div>
+            <div class="text-[13px] mt-1">Nomor: <b>${escapeHtml(req.nomor)}</b></div>
+          </div>
+          <p class="mb-4 text-justify">Yang bertanda tangan di bawah ini Kepala Kampung ${escapeHtml(DB.identity.kampung)}, Kecamatan ${escapeHtml(DB.identity.kecamatan)}, Kabupaten ${escapeHtml(DB.identity.kabupaten)}, Provinsi Lampung, menerangkan dengan sebenarnya bahwa:</p>
+          <table class="w-full mb-4 text-[14px]" style="border-collapse: collapse;">
+            <tr><td style="width:165px; padding:3px 0; vertical-align:top;">Nama Lengkap</td><td style="width:16px; padding:3px 0; vertical-align:top;">:</td><td style="padding:3px 0;"><b>${escapeHtml(req.nama)}</b></td></tr>
+            <tr><td style="width:165px; padding:3px 0; vertical-align:top;">NIK</td><td style="width:16px; padding:3px 0; vertical-align:top;">:</td><td style="padding:3px 0;">${escapeHtml(req.nik)}</td></tr>
+            <tr><td style="width:165px; padding:3px 0; vertical-align:top;">Jenis Kelamin</td><td style="width:16px; padding:3px 0; vertical-align:top;">:</td><td style="padding:3px 0;">${escapeHtml(req.jk || '-')}</td></tr>
+            <tr><td style="width:165px; padding:3px 0; vertical-align:top;">Tempat/Tgl Lahir</td><td style="width:16px; padding:3px 0; vertical-align:top;">:</td><td style="padding:3px 0;">${escapeHtml(req.ttl || '-')}</td></tr>
+            <tr><td style="width:165px; padding:3px 0; vertical-align:top;">Agama</td><td style="width:16px; padding:3px 0; vertical-align:top;">:</td><td style="padding:3px 0;">${escapeHtml(req.agama || 'Islam')}</td></tr>
+            <tr><td style="width:165px; padding:3px 0; vertical-align:top;">Pekerjaan</td><td style="width:16px; padding:3px 0; vertical-align:top;">:</td><td style="padding:3px 0;">${escapeHtml(req.pekerjaan || '-')}</td></tr>
+            <tr><td style="width:165px; padding:3px 0; vertical-align:top;">Alamat</td><td style="width:16px; padding:3px 0; vertical-align:top;">:</td><td style="padding:3px 0;">${escapeHtml(req.alamat || '-')}</td></tr>
+          </table>
+          <p class="mb-4 text-justify">${escapeHtml(bodyText)}</p>
+          <p class="mb-8 text-justify">Demikian surat keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+          <div class="flex justify-end mt-6">
+            <div class="text-center w-64">
+              <div>${escapeHtml(DB.identity.kampung)}, ${escapeHtml(tglIndo)}</div>
+              <div class="font-bold mt-0.5">${escapeHtml(req.signedRole || 'Kepala Kampung ' + DB.identity.kampung)}</div>
+              <div class="my-2 flex flex-col items-center">
+                ${req.status === 'Selesai'
+                  ? `${qrImg ? `<img src="${qrImg}" alt="QR TTE" class="qr-crisp bg-white" style="width:128px; height:128px;" /><div class="mt-1 text-[10px] font-mono font-bold tracking-wide">TTE: ${escapeHtml(req.tteCode)}</div>` : ''}`
+                  : `<div class="w-36 py-5 px-2 my-1 border-2 border-dashed border-amber-400 bg-amber-50 rounded-lg text-[10px] font-sans font-bold text-amber-800">Menunggu TTE<br/>Kepala Kampung</div>`
+                }
+              </div>
+              <div class="font-bold underline uppercase mt-1">${escapeHtml(req.signedBy || DB.identity.kakam)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+      const footer = `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Tutup</button>
+        <button onclick="printOfficialLetter()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Cetak Surat</button>
+        <button onclick="downloadLockedPDF('${req.id}')" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Unduh PDF Terkunci</button>
+      `;
+      openModal(`Pratinjau Resmi — ${req.nomor}`, letterHtml, footer, 'max-w-4xl');
+    }
+
+    function alertQrPayload(id) {
+      const req = DB.requests.find(r => r.id === id);
+      if (!req) return;
+      openModal('Isi Informasi QR Code TTE', `<pre class="text-xs bg-khaki-50 border border-khaki-200 p-4 rounded-xl whitespace-pre-wrap font-mono">${escapeHtml(buildTteQrPayload(req))}</pre>`, '', 'max-w-md');
+    }
+
+    function printOfficialLetter() {
+      const node = document.getElementById('letter-canvas-node');
+      const printArea = document.getElementById('letter-print-area');
+      if (!node || !printArea) return;
+      printArea.innerHTML = node.outerHTML;
+      printArea.classList.remove('hidden');
+      window.print();
+      setTimeout(() => printArea.classList.add('hidden'), 300);
+    }
+
+    async function downloadLockedPDF(id) {
+      const node = document.getElementById('letter-canvas-node');
+      const req = DB.requests.find(r => r.id === id);
+      if (!node || !req) return;
+      showToast('Memproses PDF terkunci (non-editable)...', 'info');
+      const hiddenBtns = [...node.querySelectorAll('.no-print, .print\\:hidden')];
+      hiddenBtns.forEach(b => b.style.display = 'none');
+      try {
+        if (typeof window.html2canvas !== 'function' || !window.jspdf?.jsPDF) throw new Error('Library PDF belum termuat. Periksa koneksi internet lalu muat ulang aplikasi.');
+        const canvas = await html2canvas(node, { scale: 2, useCORS: true, backgroundColor: '#ffffff', logging: false });
+        const imgData = canvas.toDataURL('image/png');
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+        const pageHeight = pdf.internal.pageSize.getHeight();
+        let remaining = pdfHeight;
+        let y = 0;
+        pdf.addImage(imgData, 'PNG', 0, y, pdfWidth, pdfHeight);
+        remaining -= pageHeight;
+        while (remaining > 0) {
+          y -= pageHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 0, y, pdfWidth, pdfHeight);
+          remaining -= pageHeight;
+        }
+        pdf.save(`${req.nomor.replace(/\//g, '-')}_${req.nama.replace(/\s+/g, '_')}.pdf`);
+        showToast('PDF Terkunci berhasil diunduh!');
+      } catch (err) {
+        showToast('Gagal membuat PDF: ' + err.message, 'error');
+      } finally {
+        hiddenBtns.forEach(b => b.style.display = '');
+      }
+    }
+
+    function openPublicVerifyModal() {
+      openModal('Cek Keaslian QR / Kode TTE', `
+        <div class="space-y-3 text-xs">
+          <p class="text-khaki-600">Masukkan kode verifikasi TTE yang tertera di bawah QR Code surat resmi (contoh: <b>TTE-AK-14682548</b>).</p>
+          <input id="manual-tte-code" type="text" placeholder="TTE-AK-XXXXXXXX" class="w-full px-3 py-2.5 rounded-xl border border-khaki-300 font-mono uppercase" />
+          <div id="manual-tte-result"></div>
+        </div>
+      `, `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Tutup</button>
+        <button onclick="checkManualTTE()" class="px-4 py-2 rounded-xl bg-khaki-800 text-white text-xs font-bold">Cek Keaslian</button>
+      `, 'max-w-md');
+    }
+
+    function checkManualTTE() {
+      const code = document.getElementById('manual-tte-code').value.trim().toUpperCase();
+      const res = document.getElementById('manual-tte-result');
+      const found = DB.requests.find(r => r.tteCode && r.tteCode.toUpperCase() === code);
+      res.innerHTML = !found
+        ? `<div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold">Kode TTE tidak ditemukan.</div>`
+        : `<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
+            <div class="font-bold">DOKUMEN ASLI & SAH</div>
+            <div>No. Surat: <b>${escapeHtml(found.nomor)}</b></div>
+            <div>Jenis: <b>${escapeHtml(found.jenis)}</b></div>
+            <div>Pemohon: <b>${escapeHtml(found.nama)}</b></div>
+            <div>Penandatangan: <b>${escapeHtml(found.signedBy)}</b></div>
+          </div>`;
+    }
+
+    function stopCameraStream() {
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+      const v = document.getElementById('absen-video');
+      if (v) { v.srcObject = null; v.classList.add('hidden'); }
+    }
+
+    async function startCamera() {
+      try {
+        stopCameraStream();
+        if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Kamera memerlukan HTTPS atau localhost dan izin kamera browser.');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'user' } }, audio: false });
+        cameraStream = stream;
+        const v = document.getElementById('absen-video');
+        const img = document.getElementById('absen-preview-img');
+        const ph = document.getElementById('absen-placeholder');
+        capturedPhotoData = '';
+        if (img) img.classList.add('hidden');
+        if (ph) ph.classList.add('hidden');
+        if (v) { v.srcObject = stream; v.classList.remove('hidden'); await v.play(); }
+        showToast('Kamera depan aktif. Silakan ambil swafoto.');
+      } catch (err) {
+        showToast('Gagal mengakses kamera: ' + err.message, 'error');
+      }
+    }
+
+    function renderAbsensiModule(el) {
+      el.innerHTML = `
+        <div class="grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-khaki-200 p-5 shadow-sm space-y-4">
+            <h3 class="font-extrabold text-sm text-khaki-900">Form Presensi Swafoto</h3>
+            <div class="space-y-3 text-xs">
+              <div><label class="block font-bold text-khaki-800 mb-1">Jenis Presensi</label>
+                <select id="absen-jenis" class="w-full px-3 py-2 rounded-xl border border-khaki-300"><option value="Masuk">Masuk</option><option value="Pulang">Pulang</option><option value="Dinas Luar">Dinas Luar</option></select>
+              </div>
+              <div><label class="block font-bold text-khaki-800 mb-1">Catatan (Opsional)</label>
+                <input id="absen-catatan" type="text" placeholder="Contoh: Hadir tepat waktu di Balai Kampung" class="w-full px-3 py-2 rounded-xl border border-khaki-300" />
+              </div>
+              <div class="rounded-xl overflow-hidden bg-khaki-100 border border-khaki-200 relative min-h-[180px] flex items-center justify-center">
+                <video id="absen-video" class="hidden w-full h-56 object-cover" autoplay playsinline muted></video>
+                <img id="absen-preview-img" class="hidden w-full h-56 object-cover" alt="Pratinjau Swafoto" />
+                <canvas id="absen-canvas" class="hidden"></canvas>
+                <span id="absen-placeholder" class="text-khaki-500 text-xs">Klik "Aktifkan Kamera" untuk swafoto</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="startCamera()" class="flex-1 py-2 rounded-xl bg-khaki-200 hover:bg-khaki-300 text-khaki-900 font-bold">Aktifkan Kamera</button>
+                <button type="button" onclick="capturePhoto()" class="flex-1 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold">Ambil Swafoto</button>
+              </div>
+              <button type="button" onclick="submitAbsensi()" class="w-full py-2.5 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-bold">Simpan Presensi</button>
+            </div>
+          </div>
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-khaki-100 flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-extrabold text-sm text-khaki-900">Riwayat Absensi Aparatur</h3>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs text-khaki-500 font-semibold">${DB.absensi.length} catatan</span>
+                <input id="absen-filter-bulan" type="month" value="${nowTimestamp().slice(0, 7)}" title="Pilih bulan laporan absensi" class="px-2.5 py-1.5 rounded-xl border border-khaki-300 text-xs font-semibold text-khaki-800 bg-khaki-50" />
+                <button type="button" onclick="openAbsensiReportPreview(document.getElementById('absen-filter-bulan')?.value || '')" class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold flex items-center gap-1.5">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Laporan
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-khaki-50 text-khaki-700 uppercase"><tr><th class="px-4 py-3">Aparatur</th><th class="px-4 py-3">Jenis</th><th class="px-4 py-3">Waktu</th><th class="px-4 py-3">Catatan</th><th class="px-4 py-3">Foto</th>${currentSession?.user?.role === 'admin' ? '<th class="px-4 py-3 text-right">Aksi</th>' : ''}</tr></thead>
+                <tbody class="divide-y divide-khaki-100">
+                  ${DB.absensi.length ? DB.absensi.map(a => `
+                    <tr>
+                      <td class="px-4 py-3"><div class="font-bold text-khaki-900">${escapeHtml(a.nama)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(a.jabatan)}</div></td>
+                      <td class="px-4 py-3">${badgeStatus(a.jenis)}</td>
+                      <td class="px-4 py-3 font-mono text-[11px]">${escapeHtml(a.waktu)}</td>
+                      <td class="px-4 py-3">${escapeHtml(a.catatan || '-')}</td>
+                      <td class="px-4 py-3">${(a.fotoDriveUrl || a.foto || getAttendancePhotoCache(a.id)) ? `<button type="button" onclick="viewAttendancePhoto('${a.id}')" class="inline-flex flex-col items-center gap-1 px-2 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold" title="Tampilkan foto langsung di SIPAK-AK">${getAttendancePhotoCache(a.id) || a.foto ? `<img src="${getAttendancePhotoCache(a.id) || a.foto}" alt="Foto absensi" class="h-12 w-12 rounded object-cover border border-blue-200" />` : '<span class="px-2 py-2">Lihat Foto</span>'}</button>` : '<span class="text-red-500">Tidak ada</span>'}</td>
+                      ${currentSession?.user?.role === 'admin' ? `<td class="px-4 py-3 text-right"><button type="button" onclick="deleteSimpleItem('absensi','${a.id}','absensi')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold">Hapus</button></td>` : ''}
+                    </tr>
+                  `).join('') : `<tr><td colspan="${currentSession?.user?.role === 'admin' ? 6 : 5}" class="px-4 py-8 text-center text-khaki-500">Belum ada data absensi.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function capturePhoto() {
+      const v = document.getElementById('absen-video');
+      const c = document.getElementById('absen-canvas');
+      const img = document.getElementById('absen-preview-img');
+      const ph = document.getElementById('absen-placeholder');
+      if (!v || v.classList.contains('hidden') || !v.srcObject) {
+        showToast('Aktifkan kamera terlebih dahulu.', 'warning'); return;
+      }
+      if (v.readyState < 2 || !v.videoWidth || !v.videoHeight) {
+        showToast('Kamera belum siap. Tunggu gambar kamera muncul lalu coba lagi.', 'warning'); return;
+      }
+      const maxSide = 900;
+      const scale = Math.min(1, maxSide / Math.max(v.videoWidth, v.videoHeight));
+      c.width = Math.max(1, Math.round(v.videoWidth * scale));
+      c.height = Math.max(1, Math.round(v.videoHeight * scale));
+      const ctx = c.getContext('2d');
+      if (!ctx) { showToast('Tidak dapat memproses foto pada perangkat ini.', 'error'); return; }
+      ctx.drawImage(v, 0, 0, c.width, c.height);
+      // Kompresi foto agar tidak cepat memenuhi kuota localStorage.
+      let quality = 0.68;
+      let photo = c.toDataURL('image/jpeg', quality);
+      while (photo.length > 450000 && quality > 0.38) {
+        quality -= 0.08;
+        photo = c.toDataURL('image/jpeg', quality);
+      }
+      capturedPhotoData = photo;
+      // Tampilkan hanya hasil tangkapan: sembunyikan live camera agar tidak
+      // terlihat berdampingan/bertumpuk dengan foto hasil capture.
+      if (img) {
+        img.src = capturedPhotoData;
+        img.classList.remove('hidden');
+        img.style.display = 'block';
+      }
+      if (v) {
+        v.pause();
+        v.classList.add('hidden');
+      }
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      if (ph) ph.classList.add('hidden');
+      showToast('Swafoto berhasil diambil. Pratinjau sekarang menampilkan satu foto saja.');
+    }
+
+    const ABSENSI_PHOTO_CACHE_KEY = 'SIPAK_AK_ABSENSI_PHOTO_CACHE_V1';
+    function saveAttendancePhotoCache(id, dataUrl) {
+      try {
+        const cache = JSON.parse(localStorage.getItem(ABSENSI_PHOTO_CACHE_KEY) || '{}');
+        cache[String(id)] = dataUrl;
+        localStorage.setItem(ABSENSI_PHOTO_CACHE_KEY, JSON.stringify(cache));
+        return true;
+      } catch (err) {
+        console.warn('Cache foto lokal tidak dapat disimpan:', err);
+        return false;
+      }
+    }
+    function getAttendancePhotoCache(id) {
+      try {
+        const cache = JSON.parse(localStorage.getItem(ABSENSI_PHOTO_CACHE_KEY) || '{}');
+        return cache[String(id)] || '';
+      } catch (_) { return ''; }
+    }
+
+    async function submitAbsensi() {
+      if (!currentSession?.user) {
+        showToast('Sesi login tidak ditemukan. Silakan login kembali.', 'error'); return;
+      }
+      if (!capturedPhotoData || !capturedPhotoData.startsWith('data:image/')) {
+        showToast('Ambil swafoto terlebih dahulu sebelum menyimpan presensi.', 'warning'); return;
+      }
+      if (!Array.isArray(DB.absensi)) DB.absensi = [];
+      const photoData = capturedPhotoData;
+      const parts = photoData.split(',');
+      const mimeMatch = parts[0].match(/data:([^;]+);base64/i);
+      if (!parts[1] || !mimeMatch) {
+        showToast('Format foto tidak valid. Silakan ambil foto ulang.', 'error'); return;
+      }
+      const record = {
+        id: uid('ABS'),
+        userId: currentSession.user.id,
+        nama: currentSession.user.nama,
+        jabatan: currentSession.user.jabatan,
+        jenis: document.getElementById('absen-jenis')?.value || 'Masuk',
+        waktu: nowTimestamp(),
+        catatan: document.getElementById('absen-catatan')?.value.trim() || '',
+        foto: '',
+        fotoDriveId: '',
+        fotoDriveUrl: '',
+        fotoStatus: 'Mengunggah'
+      };
+      showToast('Mengunggah foto terkompresi ke Google Drive...', 'info');
+      try {
+        const gasUrl = DB?.gasConfig?.url;
+        if (!gasUrl || !/^https:\/\/script\.google\.com\/macros\/s\//i.test(gasUrl)) {
+          throw new Error('URL Web App Google Apps Script belum valid. Atur koneksi GAS terlebih dahulu.');
+        }
+        const response = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'uploadAttendancePhoto',
+            attendanceId: record.id,
+            nama: record.nama,
+            waktu: record.waktu,
+            mimeType: mimeMatch[1],
+            base64Data: parts[1]
+          })
+        });
+        const result = await response.json();
+        if (!response.ok || result.status !== 'success' || !result.fileId) {
+          throw new Error(result.message || 'Google Drive tidak mengonfirmasi penyimpanan foto.');
+        }
+        record.fotoDriveId = result.fileId;
+        record.fotoDriveUrl = result.fileUrl || ('https://drive.google.com/file/d/' + result.fileId + '/view');
+        record.fotoStatus = 'Tersimpan di Google Drive';
+        // Cache foto terkompresi hanya di browser ini agar pratinjau langsung
+        // tampil tanpa autentikasi iframe Drive. Base64 tidak ikut dikirim ke Sheets.
+        record.fotoCacheLocal = saveAttendancePhotoCache(record.id, photoData);
+        DB.absensi.unshift(record);
+        if (!saveDB()) {
+          DB.absensi = DB.absensi.filter(x => x.id !== record.id);
+          throw new Error('Foto sudah diunggah, tetapi data presensi gagal disimpan di perangkat. Catat ID file: ' + result.fileId);
+        }
+        capturedPhotoData = '';
+        showToast('Presensi tersimpan dan foto berhasil diunggah ke Google Drive.');
+        navigate('absensi');
+      } catch (err) {
+        // Jangan menghilangkan foto hasil tangkapan jika Drive atau penyimpanan gagal.
+        showToast('Presensi belum disimpan: ' + err.message + '. Foto tetap tersedia di pratinjau; coba lagi.', 'error');
+      }
+    }
+
+    function viewAttendancePhoto(id) {
+      const record = (DB.absensi || []).find(x => String(x.id) === String(id));
+      if (!record) {
+        showToast('Catatan absensi tidak ditemukan.', 'warning');
+        return;
+      }
+
+      // Tampilkan foto lokal terkompresi secara langsung terlebih dahulu.
+      // Jika cache tidak tersedia (misalnya dibuka dari perangkat lain), fallback ke Drive.
+      const localPhoto = getAttendancePhotoCache(record.id) || record.foto || '';
+      if (localPhoto) {
+        const content = `<div class="text-center space-y-3">
+          <img src="${localPhoto}" alt="Foto presensi"
+            class="mx-auto max-h-[70vh] max-w-full rounded-xl border border-khaki-200 object-contain" />
+          <p class="text-xs text-khaki-600">${escapeHtml(record.nama || '')} · ${escapeHtml(record.waktu || '')}</p>
+        </div>`;
+        const driveLink = record.fotoDriveUrl || (record.fotoDriveId
+          ? 'https://drive.google.com/file/d/' + encodeURIComponent(record.fotoDriveId) + '/view'
+          : '');
+        const actions = `<div class="flex justify-end gap-2">
+          ${driveLink ? `<a href="${driveLink}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-blue-100 text-blue-700 text-xs font-bold">File Backup Drive</a>` : ''}
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-800 text-white text-xs font-bold">Tutup</button>
+        </div>`;
+        openModal('Foto Presensi — ' + escapeHtml(record.nama || ''), content, actions, 'max-w-3xl');
+        return;
+      }
+
+      const driveId = record.fotoDriveId || (() => {
+        const match = String(record.fotoDriveUrl || '').match(/(?:\/d\/|[?&]id=)([A-Za-z0-9_-]+)/);
+        return match ? match[1] : '';
+      })();
+      if (driveId) {
+        const previewUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/preview';
+        const driveUrl = record.fotoDriveUrl || ('https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/view');
+        const content = `<div class="space-y-3">
+          <iframe src="${previewUrl}" title="Foto presensi Google Drive"
+            class="w-full rounded-xl border border-khaki-200 bg-white"
+            style="height:min(65vh,620px)" allow="autoplay"></iframe>
+          <p class="text-xs text-khaki-600">${escapeHtml(record.nama || '')} · ${escapeHtml(record.waktu || '')}</p>
+        </div>`;
+        const actions = `<div class="flex justify-end gap-2">
+          <a href="${driveUrl}" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-blue-100 text-blue-700 text-xs font-bold">Buka di Drive</a>
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-800 text-white text-xs font-bold">Tutup</button>
+        </div>`;
+        openModal('Foto Presensi — ' + escapeHtml(record.nama || ''), content, actions, 'max-w-3xl');
+        return;
+      }
+      showToast('Foto tidak ditemukan pada penyimpanan lokal maupun Google Drive.', 'warning');
+    }
+
+    function openAbsensiReportPreview(selectedMonth = '') {
+      const tglCetak = formatTanggalIndonesia(nowTimestamp().split(' ')[0]);
+      const namaBulan = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      let periodeLabel = 'Semua Periode';
+      let filtered = DB.absensi;
+      if (selectedMonth && /^\d{4}-\d{2}$/.test(selectedMonth)) {
+        const [yr, mo] = selectedMonth.split('-');
+        periodeLabel = `Bulan ${namaBulan[parseInt(mo, 10) - 1]} ${yr}`;
+        filtered = DB.absensi.filter(a => String(a.waktu || '').startsWith(selectedMonth));
+      }
+      const rowsHtml = filtered.length
+        ? filtered.map((a, i) => `
+            <tr>
+              <td style="border:1px solid #000; padding:6px 8px; text-align:center;">${i + 1}</td>
+              <td style="border:1px solid #000; padding:6px 8px;"><b>${escapeHtml(a.nama)}</b><div style="font-size:11px; color:#333;">${escapeHtml(a.jabatan || '-')}</div></td>
+              <td style="border:1px solid #000; padding:6px 8px; text-align:center;">${escapeHtml(a.jenis)}</td>
+              <td style="border:1px solid #000; padding:6px 8px; font-family:monospace; font-size:12px;">${escapeHtml(a.waktu)}</td>
+              <td style="border:1px solid #000; padding:6px 8px;">${escapeHtml(a.catatan || '-')}</td>
+              <td style="border:1px solid #000; padding:6px 8px; text-align:center;">${a.foto ? 'Ada Foto' : 'Tanpa Foto'}</td>
+            </tr>
+          `).join('')
+        : `<tr><td colspan="6" style="border:1px solid #000; padding:16px; text-align:center;">Tidak ada data absensi aparatur untuk periode ${escapeHtml(periodeLabel)}.</td></tr>`;
+
+      const reportHtml = `
+        <div id="letter-canvas-node" class="bg-white font-formal text-black mx-auto max-w-[780px] p-6 sm:p-10 border border-gray-200 shadow-sm leading-relaxed text-[13px]">
+          <div class="flex items-center gap-4 pb-3 border-b-[3px] border-black mb-1">
+            <img src="${DB.identity.logo || DEFAULT_LOGO_SVG}" class="w-16 h-16 object-contain shrink-0" />
+            <div class="flex-1 text-center leading-tight">
+              <div class="text-[14px] font-bold uppercase tracking-wide">PEMERINTAH KABUPATEN ${escapeHtml(DB.identity.kabupaten.toUpperCase())}</div>
+              <div class="text-[14px] font-bold uppercase tracking-wide">KECAMATAN ${escapeHtml(DB.identity.kecamatan.toUpperCase())}</div>
+              <div class="text-[18px] font-bold uppercase tracking-wider">KAMPUNG ${escapeHtml(DB.identity.kampung.toUpperCase())}</div>
+              <div class="text-[11px] mt-1">${escapeHtml(DB.identity.alamat)}</div>
+            </div>
+          </div>
+          <div class="border-b border-black mb-5"></div>
+          <div class="text-center mb-5">
+            <div class="text-[15px] font-bold uppercase underline">LAPORAN REKAPITULASI ABSENSI APARATUR</div>
+            <div class="text-[12px] mt-1">Periode: <b>${escapeHtml(periodeLabel)}</b> &bull; Dicetak pada: ${escapeHtml(tglCetak)} &bull; Total: <b>${filtered.length}</b> catatan</div>
+          </div>
+          <table class="w-full text-[12px] mb-8" style="border-collapse:collapse;">
+            <thead>
+              <tr style="background:#f3f4f6;">
+                <th style="border:1px solid #000; padding:6px 8px; width:36px;">No</th>
+                <th style="border:1px solid #000; padding:6px 8px; text-align:left;">Nama & Jabatan</th>
+                <th style="border:1px solid #000; padding:6px 8px; width:90px;">Jenis</th>
+                <th style="border:1px solid #000; padding:6px 8px; width:145px;">Waktu Presensi</th>
+                <th style="border:1px solid #000; padding:6px 8px; text-align:left;">Catatan</th>
+                <th style="border:1px solid #000; padding:6px 8px; width:85px;">Swafoto</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+          <div class="flex justify-end mt-6">
+            <div class="text-center w-64">
+              <div>${escapeHtml(DB.identity.kampung)}, ${escapeHtml(tglCetak)}</div>
+              <div class="font-bold mt-0.5">Kepala Kampung ${escapeHtml(DB.identity.kampung)}</div>
+              <div class="h-16"></div>
+              <div class="font-bold underline uppercase">${escapeHtml(DB.identity.kakam)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const footer = `
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Tutup</button>
+        <button onclick="printOfficialLetter()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Cetak Laporan</button>
+      `;
+      openModal(`Pratinjau Laporan Absensi — ${periodeLabel}`, reportHtml, footer, 'max-w-4xl');
+    }
+
+    async function deleteSimpleItem(collection, id, backPage) {
+      if (!Array.isArray(DB[collection])) {
+        showToast('Data tidak ditemukan atau modul tidak valid.', 'error');
+        return;
+      }
+      const recordId = String(id);
+      const exists = DB[collection].some(x => String(x.id) === recordId);
+      if (!exists) {
+        showToast('Data sudah tidak tersedia.', 'warning');
+        navigate(backPage);
+        return;
+      }
+
+      // Catat tombstone agar data server tidak menghidupkan kembali record yang dihapus.
+      if (!Array.isArray(DB._deletedRecords)) DB._deletedRecords = [];
+      DB._deletedRecords = DB._deletedRecords.filter(x =>
+        !(x.collection === collection && String(x.id) === recordId)
+      );
+      DB._deletedRecords.push({
+        collection: collection,
+        id: recordId,
+        deletedAt: new Date().toISOString()
+      });
+      DB[collection] = DB[collection].filter(x => String(x.id) !== recordId);
+
+      const saved = saveDB(true);
+      if (!saved) {
+        showToast('Penghapusan gagal disimpan di perangkat. Periksa penyimpanan browser.', 'error');
+        return;
+      }
+
+      // Absensi harus langsung dikirim ke GAS dan diverifikasi, bukan menunggu auto-sync.
+      if (collection === 'absensi') {
+        const url = DB?.gasConfig?.url;
+        if (!url) {
+          showToast('Absensi dihapus dari perangkat, tetapi URL GAS belum diatur. Sinkronisasi belum dilakukan.', 'warning');
+          navigate(backPage);
+          return;
+        }
+        showToast('Menghapus absensi dan menyinkronkan perubahan ke Google Sheets...', 'info');
+        const synced = await pushDbToGas(true);
+        if (!synced) {
+          showToast('Absensi terhapus di perangkat, tetapi sinkronisasi ke server gagal. Data mungkin muncul lagi sampai koneksi diperbaiki.', 'error');
+          navigate(backPage);
+          return;
+        }
+        try {
+          const verifyResponse = await fetch(url, { method: 'GET' });
+          if (!verifyResponse.ok) throw new Error('HTTP ' + verifyResponse.status);
+          const remoteDb = await verifyResponse.json();
+          const stillExists = Array.isArray(remoteDb?.absensi) &&
+            remoteDb.absensi.some(x => String(x.id) === recordId);
+          if (stillExists) {
+            showToast('Server masih mengembalikan data absensi. Penghapusan belum terverifikasi; periksa deployment GAS yang aktif.', 'error');
+            navigate(backPage);
+            return;
+          }
+          showToast('Absensi berhasil dihapus dari perangkat dan database Google Sheets.', 'success');
+        } catch (err) {
+          showToast('Penghapusan lokal berhasil, tetapi verifikasi server gagal: ' + err.message, 'warning');
+        }
+      } else {
+        // Modul lain tetap memakai mekanisme sinkronisasi otomatis yang sudah ada.
+        if (DB?.gasConfig?.url && DB?.gasConfig?.autoSync) scheduleAutoSyncToGas();
+        showToast('Data berhasil dihapus.', 'success');
+      }
+      navigate(backPage);
+    }
+
+    function renderTableModule(el, { title, collection, addLabel, columns, onAdd, onEdit }) {
+      const rows = DB[collection] || [];
+      el.innerHTML = `
+        <div class="bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-khaki-100 flex items-center justify-between gap-2">
+            <div><h3 class="font-extrabold text-sm text-khaki-900">${title}</h3><p class="text-[11px] text-khaki-500">Total ${rows.length} data tersimpan</p></div>
+            <button onclick="${onAdd}" class="px-3.5 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> ${addLabel}</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-khaki-50 text-khaki-700 uppercase"><tr>${columns.map(c => `<th class="px-4 py-3">${c.label}</th>`).join('')}<th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+              <tbody class="divide-y divide-khaki-100">
+                ${rows.length ? rows.map(r => `
+                  <tr class="hover:bg-khaki-50/50">
+                    ${columns.map(c => `<td class="px-4 py-3">${c.render ? c.render(r) : escapeHtml(r[c.key] ?? '-')}</td>`).join('')}
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                      <button onclick="${onEdit}('${r.id}')" class="px-2.5 py-1 rounded-lg bg-khaki-200 hover:bg-khaki-300 text-khaki-900 font-bold">Edit</button>
+                      <button onclick="deleteSimpleItem('${collection}','${r.id}','${currentPage}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold">Hapus</button>
+                    </td>
+                  </tr>
+                `).join('') : `<tr><td colspan="${columns.length + 1}" class="px-4 py-8 text-center text-khaki-500">Belum ada data.</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openCrudForm(collection, title, fields, editId = null) {
+      const existing = editId ? DB[collection].find(x => x.id === editId) : {};
+      const body = `<form id="generic-crud-form" class="space-y-3 text-xs">${fields.map(f => {
+        const val = existing?.[f.key] ?? f.default ?? '';
+        if (f.type === 'select') return `<div><label class="block font-bold text-khaki-800 mb-1">${f.label}</label><select name="${f.key}" class="w-full px-3 py-2 rounded-xl border border-khaki-300">${f.options.map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${o}</option>`).join('')}</select></div>`;
+        if (f.type === 'textarea') return `<div><label class="block font-bold text-khaki-800 mb-1">${f.label}</label><textarea name="${f.key}" rows="3" ${f.required ? 'required' : ''} class="w-full px-3 py-2 rounded-xl border border-khaki-300">${escapeHtml(val)}</textarea></div>`;
+        return `<div><label class="block font-bold text-khaki-800 mb-1">${f.label}</label><input type="${f.type || 'text'}" name="${f.key}" value="${escapeHtml(val)}" ${f.required ? 'required' : ''} class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>`;
+      }).join('')}</form>`;
+      openModal(title, body, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Batal</button><button onclick="saveGenericCrud('${collection}','${editId || ''}')" class="px-4 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white text-xs font-bold">Simpan Data</button>`, 'max-w-lg');
+    }
+
+    function saveGenericCrud(collection, editId) {
+      const form = document.getElementById('generic-crud-form');
+      if (!form.reportValidity()) return;
+      const obj = Object.fromEntries(new FormData(form).entries());
+      if (editId) { const idx = DB[collection].findIndex(x => x.id === editId); if (idx >= 0) DB[collection][idx] = { ...DB[collection][idx], ...obj }; }
+      else { obj.id = uid(collection.slice(0, 3).toUpperCase()); DB[collection].unshift(obj); }
+      saveDB(); closeModal(); showToast('Data berhasil disimpan!'); navigate(currentPage);
+    }
+
+    function renderPersuratanModule(el) {
+      renderTableModule(el, { title: 'Buku Surat Masuk, Keluar & Disposisi', collection: 'persuratan', addLabel: 'Tambah Surat', onAdd: 'modalPersuratan()', onEdit: 'modalPersuratan', columns: [
+        { label: 'Jenis', render: r => badgeStatus(r.jenis) },
+        { label: 'Nomor & Tanggal', render: r => `<div class="font-bold">${escapeHtml(r.nomor)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(r.tanggal)}</div>` },
+        { label: 'Asal / Tujuan', key: 'pihak' },
+        { label: 'Perihal & Disposisi', render: r => `<div class="font-semibold">${escapeHtml(r.perihal)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(r.disposisi)}</div>` },
+        { label: 'Scan Drive', render: r => r.scanUrl ? `<a href="${escapeHtml(r.scanUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold text-[11px]">Lihat Scan</a>` : `<span class="text-[11px] text-khaki-400">Belum ada</span>` },
+        { label: 'Status', render: r => badgeStatus(r.status) }
+      ]});
+    }
+    function modalPersuratan(id = null) {
+      const existing = id ? DB.persuratan.find(x => x.id === id) : {};
+      const body = `
+        <form id="persuratan-form" onsubmit="savePersuratanModal(event, '${id || ''}')" class="space-y-3 text-xs">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="block font-bold text-khaki-800 mb-1">Jenis</label>
+              <select id="ps-jenis" class="w-full px-3 py-2 rounded-xl border border-khaki-300">
+                <option value="Masuk" ${existing?.jenis==='Masuk'?'selected':''}>Masuk</option>
+                <option value="Keluar" ${existing?.jenis==='Keluar'?'selected':''}>Keluar</option>
+              </select>
+            </div>
+            <div><label class="block font-bold text-khaki-800 mb-1">Tanggal</label><input id="ps-tanggal" type="date" value="${escapeHtml(existing?.tanggal || '2026-12-30')}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          </div>
+          <div><label class="block font-bold text-khaki-800 mb-1">Nomor Surat</label><input id="ps-nomor" required value="${escapeHtml(existing?.nomor || '')}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          <div><label class="block font-bold text-khaki-800 mb-1">Pengirim / Penerima</label><input id="ps-pihak" required value="${escapeHtml(existing?.pihak || '')}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          <div><label class="block font-bold text-khaki-800 mb-1">Perihal</label><input id="ps-perihal" required value="${escapeHtml(existing?.perihal || '')}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          <div><label class="block font-bold text-khaki-800 mb-1">Disposisi / Catatan</label><input id="ps-disposisi" value="${escapeHtml(existing?.disposisi || '')}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          <div><label class="block font-bold text-khaki-800 mb-1">Status</label>
+            <select id="ps-status" class="w-full px-3 py-2 rounded-xl border border-khaki-300">
+              ${['Diterima','Ditindaklanjuti','Terkirim'].map(s => `<option value="${s}" ${existing?.status===s?'selected':''}>${s}</option>`).join('')}
+            </select>
+          </div>
+          <div class="p-3.5 rounded-xl bg-khaki-50 border border-khaki-200 space-y-2">
+            <label class="block font-bold text-khaki-900">Upload Scan Surat ke Google Drive (PDF / JPG / PNG)</label>
+            <input id="ps-scan-file" type="file" accept=".pdf,image/*" onchange="uploadScanToDrive(event)" class="w-full text-[11px]" />
+            <div id="ps-upload-status" class="text-[11px] text-khaki-600">${existing?.scanUrl ? 'Berkas scan sudah terhubung.' : 'Pilih file untuk diunggah otomatis ke Google Drive (memerlukan URL GAS aktif).'}</div>
+            <input id="ps-scan-url" type="url" value="${escapeHtml(existing?.scanUrl || '')}" placeholder="https://drive.google.com/file/d/..." class="w-full px-3 py-2 rounded-xl border border-khaki-300 bg-white text-[11px]" />
+          </div>
+        </form>
+      `;
+      openModal(id ? 'Edit Surat Dinas' : 'Tambah Surat Masuk/Keluar', body, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Batal</button><button type="submit" form="persuratan-form" class="px-4 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white text-xs font-bold">Simpan Data</button>`, 'max-w-lg');
+    }
+
+    async function uploadScanToDrive(e) {
+      const file = e.target.files?.[0];
+      const statusEl = document.getElementById('ps-upload-status');
+      const urlInput = document.getElementById('ps-scan-url');
+      if (!file) return;
+      const gasUrl = DB.gasConfig?.url;
+      if (!gasUrl) {
+        if (statusEl) statusEl.innerHTML = '<span class="text-amber-700 font-bold">URL Web App GAS belum diatur di Pengaturan Admin. Anda tetap dapat menempel link Drive manual.</span>';
+        showToast('Atur URL GAS terlebih dahulu untuk unggah otomatis ke Drive.', 'warning');
+        return;
+      }
+      if (statusEl) statusEl.innerHTML = '<span class="text-blue-700 font-bold">Mengunggah scan ke Google Drive...</span>';
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        try {
+          const base64Data = String(ev.target.result).split(',')[1];
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'uploadScan',
+              fileName: `SCAN_${Date.now()}_${file.name}`,
+              mimeType: file.type || 'application/octet-stream',
+              base64Data
+            })
+          });
+          const data = await res.json();
+          if (data && data.status === 'success' && data.fileUrl) {
+            if (urlInput) urlInput.value = data.fileUrl;
+            if (statusEl) statusEl.innerHTML = '<span class="text-emerald-700 font-bold">Berhasil diunggah ke Google Drive!</span>';
+            showToast('Scan surat berhasil disimpan ke Google Drive!');
+          } else {
+            throw new Error(data?.message || 'Respons server tidak valid');
+          }
+        } catch (err) {
+          if (statusEl) statusEl.innerHTML = `<span class="text-red-700 font-bold">Gagal unggah: ${escapeHtml(err.message)}</span>`;
+          showToast('Gagal mengunggah scan ke Drive: ' + err.message, 'error');
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function savePersuratanModal(e, editId) {
+      e.preventDefault();
+      const rec = {
+        jenis: document.getElementById('ps-jenis').value,
+        tanggal: document.getElementById('ps-tanggal').value,
+        nomor: document.getElementById('ps-nomor').value.trim(),
+        pihak: document.getElementById('ps-pihak').value.trim(),
+        perihal: document.getElementById('ps-perihal').value.trim(),
+        disposisi: document.getElementById('ps-disposisi').value.trim(),
+        status: document.getElementById('ps-status').value,
+        scanUrl: document.getElementById('ps-scan-url').value.trim()
+      };
+      if (editId) {
+        const idx = DB.persuratan.findIndex(x => x.id === editId);
+        if (idx >= 0) DB.persuratan[idx] = { ...DB.persuratan[idx], ...rec };
+      } else {
+        DB.persuratan.unshift({ id: uid('PER'), ...rec });
+      }
+      saveDB(); closeModal(); showToast('Data surat berhasil disimpan!'); navigate('persuratan');
+    }
+
+    function renderPendudukModule(el) {
+      renderTableModule(el, { title: 'Database Masyarakat & Penerima Bansos', collection: 'residents', addLabel: 'Tambah Penduduk', onAdd: 'modalPenduduk()', onEdit: 'modalPenduduk', columns: [
+        { label: 'Nama & Ibu Kandung', render: r => `<div class="font-bold">${escapeHtml(r.nama)}</div><div class="text-[11px] text-khaki-500">Ibu: ${escapeHtml(r.ibu)}</div>` },
+        { label: 'NIK / KK', render: r => `<div class="font-mono">${escapeHtml(r.nik)}</div><div class="text-[11px] text-khaki-500">KK: ${escapeHtml(r.kk)}</div>` },
+        { label: 'No. HP', key: 'hp' }, { label: 'Alamat', key: 'alamat' }, { label: 'Bansos', render: r => badgeStatus(r.bansos || 'Tidak Ada') }
+      ]});
+    }
+    function modalPenduduk(id = null) { openCrudForm('residents', id ? 'Edit Data Penduduk' : 'Tambah Data Penduduk', [{ key: 'nik', label: 'NIK (16 Digit)', required: true }, { key: 'kk', label: 'No. KK', required: true }, { key: 'nama', label: 'Nama Lengkap', required: true }, { key: 'ibu', label: 'Nama Ibu Kandung', required: true }, { key: 'jk', label: 'Jenis Kelamin', type: 'select', options: ['Laki-laki', 'Perempuan'] }, { key: 'ttl', label: 'Tempat, Tgl Lahir' }, { key: 'agama', label: 'Agama', type: 'select', options: ['Islam', 'Kristen', 'Katolik', 'Hindu', 'Buddha'] }, { key: 'pekerjaan', label: 'Pekerjaan' }, { key: 'hp', label: 'Nomor HP / WA' }, { key: 'alamat', label: 'Alamat Lengkap' }, { key: 'bansos', label: 'Status Bansos', type: 'select', options: ['Tidak Ada', 'PKH', 'BPNT', 'BLT Dana Desa', 'PBI-JK'] }], id); }
+
+    function renderPengaduanModule(el) {
+      renderTableModule(el, { title: 'Pengaduan & Aspirasi Warga', collection: 'pengaduan', addLabel: 'Catat Pengaduan', onAdd: 'modalPengaduan()', onEdit: 'modalPengaduan', columns: [
+        { label: 'Tanggal', key: 'tanggal' }, { label: 'Pelapor', render: r => `<div class="font-bold">${escapeHtml(r.nama)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(r.kategori)}</div>` },
+        { label: 'Isi Laporan', key: 'isi' }, { label: 'Tanggapan', key: 'tanggapan' }, { label: 'Status', render: r => badgeStatus(r.status) }
+      ]});
+    }
+    function modalPengaduan(id = null) { openCrudForm('pengaduan', id ? 'Tindak Lanjuti Pengaduan' : 'Catat Pengaduan Baru', [{ key: 'tanggal', label: 'Tanggal', type: 'date', default: '2026-12-30' }, { key: 'nama', label: 'Nama Pelapor', required: true }, { key: 'kategori', label: 'Kategori', type: 'select', options: ['Infrastruktur', 'Pelayanan', 'Sosial', 'Keamanan', 'Lainnya'] }, { key: 'isi', label: 'Isi Pengaduan / Aspirasi', type: 'textarea', required: true }, { key: 'tanggapan', label: 'Tanggapan Aparatur', type: 'textarea' }, { key: 'status', label: 'Status', type: 'select', options: ['Diajukan', 'Diproses', 'Selesai'] }], id); }
+
+    function renderInformasiModule(el) {
+      renderTableModule(el, { title: 'Informasi & Pengumuman Publik', collection: 'informasi', addLabel: 'Buat Pengumuman', onAdd: 'modalInformasi()', onEdit: 'modalInformasi', columns: [
+        { label: 'Tanggal', key: 'tanggal' }, { label: 'Kategori', render: r => badgeStatus(r.kategori) },
+        { label: 'Judul Pengumuman', render: r => `<div class="font-bold">${escapeHtml(r.judul)}</div><div class="text-[11px] text-khaki-600">${escapeHtml(r.isi)}</div>` }
+      ]});
+    }
+    function modalInformasi(id = null) { openCrudForm('informasi', id ? 'Edit Pengumuman' : 'Buat Pengumuman Baru', [{ key: 'tanggal', label: 'Tanggal', type: 'date', default: '2026-12-30' }, { key: 'kategori', label: 'Kategori', type: 'select', options: ['Pengumuman', 'Bansos', 'Kegiatan', 'Darurat'] }, { key: 'judul', label: 'Judul', required: true }, { key: 'isi', label: 'Isi Pengumuman', type: 'textarea', required: true }], id); }
+
+    function renderTpkModule(el) {
+      renderTableModule(el, { title: 'Laporan Kegiatan TPK (Disederhanakan)', collection: 'tpk', addLabel: 'Tambah Kegiatan', onAdd: 'modalTpk()', onEdit: 'modalTpk', columns: [
+        { label: 'Kegiatan & Lokasi', render: r => `<div class="font-bold">${escapeHtml(r.kegiatan)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(r.lokasi)} • Vol: ${escapeHtml(r.volume)}</div>` },
+        { label: 'Anggaran', render: r => formatRupiah(r.anggaran) },
+        { label: 'Progres', render: r => `<div class="w-24 bg-khaki-100 rounded-full h-2 overflow-hidden"><div class="bg-emerald-600 h-full" style="width:${Number(r.progres) || 0}%"></div></div><span class="text-[11px] font-bold">${r.progres || 0}%</span>` },
+        { label: 'Status', render: r => badgeStatus(r.status) }
+      ]});
+    }
+    function modalTpk(id = null) { openCrudForm('tpk', id ? 'Edit Kegiatan TPK' : 'Tambah Kegiatan TPK', [{ key: 'kegiatan', label: 'Nama Kegiatan', required: true }, { key: 'lokasi', label: 'Lokasi', required: true }, { key: 'volume', label: 'Volume' }, { key: 'anggaran', label: 'Anggaran (Rp)', type: 'number' }, { key: 'progres', label: 'Progres Fisik (%)', type: 'number', default: 0 }, { key: 'penanggungJawab', label: 'Penanggung Jawab / TPK' }, { key: 'status', label: 'Status', type: 'select', options: ['Berjalan', 'Selesai', 'Terjadwal'] }], id); }
+
+    function renderAgendaModule(el) {
+      renderTableModule(el, { title: 'Agenda Kegiatan Kampung', collection: 'agenda', addLabel: 'Tambah Agenda', onAdd: 'modalAgenda()', onEdit: 'modalAgenda', columns: [
+        { label: 'Tanggal & Jam', render: r => `<div class="font-bold">${escapeHtml(r.tanggal)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(r.waktu)}</div>` },
+        { label: 'Judul Agenda', key: 'judul' }, { label: 'Tempat', key: 'tempat' }, { label: 'Status', render: r => badgeStatus(r.status) }
+      ]});
+    }
+    function modalAgenda(id = null) { openCrudForm('agenda', id ? 'Edit Agenda' : 'Tambah Agenda Kampung', [{ key: 'tanggal', label: 'Tanggal', type: 'date', default: '2027-01-05' }, { key: 'waktu', label: 'Waktu', default: '09:00 WIB' }, { key: 'judul', label: 'Judul Agenda', required: true }, { key: 'tempat', label: 'Tempat' }, { key: 'peserta', label: 'Unsur Peserta' }, { key: 'status', label: 'Status', type: 'select', options: ['Terjadwal', 'Selesai'] }], id); }
+
+    function renderNotulenModule(el) {
+      renderTableModule(el, { title: 'Notulen Rapat Kampung', collection: 'notulen', addLabel: 'Tambah Notulen', onAdd: 'modalNotulen()', onEdit: 'modalNotulen', columns: [
+        { label: 'Tanggal', key: 'tanggal' }, { label: 'Nama Rapat & Pimpinan', render: r => `<div class="font-bold">${escapeHtml(r.rapat)}</div><div class="text-[11px] text-khaki-500">Pimpinan: ${escapeHtml(r.pimpinan)} (${escapeHtml(r.peserta)})</div>` },
+        { label: 'Ringkasan Keputusan', key: 'ringkasan' }
+      ]});
+    }
+    function modalNotulen(id = null) { openCrudForm('notulen', id ? 'Edit Notulen' : 'Tambah Notulen Rapat', [{ key: 'tanggal', label: 'Tanggal', type: 'date', default: '2026-12-30' }, { key: 'rapat', label: 'Nama Rapat', required: true }, { key: 'pimpinan', label: 'Pimpinan Rapat' }, { key: 'peserta', label: 'Jumlah Peserta' }, { key: 'ringkasan', label: 'Ringkasan Keputusan', type: 'textarea', required: true }], id); }
+
+    function renderAsetModule(el) {
+      renderTableModule(el, { title: 'Inventaris Aset Kampung', collection: 'aset', addLabel: 'Tambah Aset', onAdd: 'modalAset()', onEdit: 'modalAset', columns: [
+        { label: 'Kode & Nama Aset', render: r => `<div class="font-bold">${escapeHtml(r.nama)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(r.kode)} • ${escapeHtml(r.kategori)} (${escapeHtml(r.tahun)})</div>` },
+        { label: 'Jumlah', key: 'jumlah' }, { label: 'Nilai Perolehan', render: r => formatRupiah(r.nilai) }, { label: 'Kondisi', render: r => badgeStatus(r.kondisi) }
+      ]});
+    }
+    function modalAset(id = null) { openCrudForm('aset', id ? 'Edit Aset' : 'Tambah Aset Kampung', [{ key: 'kode', label: 'Kode Aset', required: true }, { key: 'nama', label: 'Nama Barang/Aset', required: true }, { key: 'kategori', label: 'Kategori', type: 'select', options: ['Elektronik', 'Kendaraan', 'Bangunan', 'Tanah', 'Mebelair'] }, { key: 'tahun', label: 'Tahun Perolehan' }, { key: 'jumlah', label: 'Jumlah Unit', type: 'number', default: 1 }, { key: 'nilai', label: 'Nilai (Rp)', type: 'number' }, { key: 'kondisi', label: 'Kondisi', type: 'select', options: ['Baik', 'Rusak Ringan', 'Rusak Berat'] }, { key: 'lokasi', label: 'Lokasi Penyimpanan' }], id); }
+
+    function renderBumkamModule(el) {
+      renderTableModule(el, { title: 'Unit Usaha BUMKam Astra Ksetra', collection: 'bumkam', addLabel: 'Tambah Unit Usaha', onAdd: 'modalBumkam()', onEdit: 'modalBumkam', columns: [
+        { label: 'Unit Usaha & Pengelola', render: r => `<div class="font-bold">${escapeHtml(r.unit)}</div><div class="text-[11px] text-khaki-500">Pengelola: ${escapeHtml(r.pengelola)}</div>` },
+        { label: 'Modal Awal', render: r => formatRupiah(r.modal) }, { label: 'Omzet / Bulan', render: r => formatRupiah(r.omzetBulanan) }, { label: 'Status', render: r => badgeStatus(r.status) }
+      ]});
+    }
+    function modalBumkam(id = null) { openCrudForm('bumkam', id ? 'Edit Unit Usaha BUMKam' : 'Tambah Unit Usaha BUMKam', [{ key: 'unit', label: 'Nama Unit Usaha', required: true }, { key: 'pengelola', label: 'Nama Pengelola', required: true }, { key: 'modal', label: 'Modal (Rp)', type: 'number' }, { key: 'omzetBulanan', label: 'Omzet Bulanan (Rp)', type: 'number' }, { key: 'keterangan', label: 'Keterangan' }, { key: 'status', label: 'Status', type: 'select', options: ['Aktif', 'Nonaktif'] }], id); }
+
+    function renderApbkamModule(el) {
+      const totPend = DB.apbkam.filter(a => a.jenis === 'Pendapatan').reduce((s, a) => s + Number(a.realisasi || 0), 0);
+      const totBel = DB.apbkam.filter(a => a.jenis === 'Belanja').reduce((s, a) => s + Number(a.realisasi || 0), 0);
+      const canEdit = currentSession.mode === 'aparatur';
+      el.innerHTML = `
+        <div class="grid sm:grid-cols-3 gap-4 mb-5">
+          ${statCard('Realisasi Pendapatan', formatRupiah(totPend), 'trending-up', 'bg-emerald-700 text-white')}
+          ${statCard('Realisasi Belanja', formatRupiah(totBel), 'trending-down', 'bg-amber-700 text-white')}
+          ${statCard('Silpa / Sisa Anggaran', formatRupiah(totPend - totBel), 'wallet', 'bg-khaki-800 text-white')}
+        </div>
+        <div class="grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-khaki-200 p-5 shadow-sm">
+            <h3 class="font-extrabold text-sm text-khaki-900 mb-3">Grafik Realisasi APBKam</h3>
+            <div class="relative h-64"><canvas id="apbkam-chart"></canvas></div>
+          </div>
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-khaki-100 flex items-center justify-between">
+              <h3 class="font-extrabold text-sm text-khaki-900">Rincian Anggaran & Realisasi</h3>
+              ${canEdit ? `<button onclick="modalApbkam()" class="px-3 py-1.5 rounded-xl bg-khaki-800 text-white text-xs font-bold">+ Tambah Pos</button>` : ''}
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left">
+                <thead class="bg-khaki-50 text-khaki-700 uppercase"><tr><th class="px-4 py-3">Pos / Kategori</th><th class="px-4 py-3">Anggaran</th><th class="px-4 py-3">Realisasi</th>${canEdit ? '<th class="px-4 py-3 text-right">Aksi</th>' : ''}</tr></thead>
+                <tbody class="divide-y divide-khaki-100">
+                  ${DB.apbkam.map(a => `
+                    <tr>
+                      <td class="px-4 py-2.5"><span class="text-[10px] font-bold px-1.5 py-0.5 rounded mr-1 ${a.jenis === 'Pendapatan' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${a.jenis}</span>${escapeHtml(a.kategori)}</td>
+                      <td class="px-4 py-2.5">${formatRupiah(a.anggaran)}</td>
+                      <td class="px-4 py-2.5 font-bold">${formatRupiah(a.realisasi)}</td>
+                      ${canEdit ? `<td class="px-4 py-2.5 text-right whitespace-nowrap"><button onclick="modalApbkam('${a.id}')" class="text-khaki-800 font-bold mr-2">Edit</button><button onclick="deleteSimpleItem('apbkam','${a.id}','apbkam')" class="text-red-600 font-bold">Hapus</button></td>` : ''}
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+      setTimeout(() => {
+        const ctx = document.getElementById('apbkam-chart');
+        if (!ctx || !window.Chart) return;
+        if (apbkamChartInstance) apbkamChartInstance.destroy();
+        apbkamChartInstance = new Chart(ctx, { type: 'doughnut', data: { labels: ['Realisasi Pendapatan', 'Realisasi Belanja', 'Sisa / Silpa'], datasets: [{ data: [totPend, totBel, Math.max(0, totPend - totBel)], backgroundColor: ['#047857', '#B45309', '#6F5533'], borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+      }, 60);
+    }
+    function modalApbkam(id = null) { openCrudForm('apbkam', id ? 'Edit Pos APBKam' : 'Tambah Pos APBKam', [{ key: 'tahun', label: 'Tahun', default: '2026' }, { key: 'jenis', label: 'Jenis', type: 'select', options: ['Pendapatan', 'Belanja'] }, { key: 'kategori', label: 'Nama Pos / Bidang', required: true }, { key: 'anggaran', label: 'Anggaran (Rp)', type: 'number', required: true }, { key: 'realisasi', label: 'Realisasi (Rp)', type: 'number', required: true }], id); }
+
+    function renderWargaDashboard(el) {
+      const myReqs = DB.requests.filter(r => r.nik === currentSession.user.nik);
+      el.innerHTML = `
+        <div class="bg-gradient-to-r from-khaki-800 to-khaki-900 text-white rounded-2xl p-6 mb-5 shadow">
+          <div class="text-xs text-khaki-200 uppercase font-semibold">Layanan Mandiri Warga</div>
+          <h3 class="text-2xl font-extrabold mt-1">Halo, ${escapeHtml(currentSession.user.nama)}</h3>
+          <p class="text-xs text-khaki-100 mt-1">NIK: ${escapeHtml(currentSession.user.nik)} &bull; ${escapeHtml(currentSession.user.alamat)}</p>
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button onclick="openNewRequestModal(currentSession.user)" class="px-4 py-2 rounded-xl bg-white text-khaki-900 text-xs font-bold">+ Ajukan Surat Baru</button>
+            <button onclick="navigate('warga_riwayat')" class="px-4 py-2 rounded-xl bg-khaki-700 hover:bg-khaki-600 text-white text-xs font-bold">Lihat Status Surat (${myReqs.length})</button>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-khaki-200 p-5 shadow-sm">
+            <h4 class="font-extrabold text-sm text-khaki-900 mb-3">Pengajuan Terbaru Saya</h4>
+            ${myReqs.length ? myReqs.slice(0, 4).map(r => `
+              <div class="py-2.5 border-b border-khaki-100 last:border-0 flex items-center justify-between gap-2 text-xs">
+                <div><div class="font-bold">${escapeHtml(r.jenis)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(r.nomor)}</div></div>
+                <button onclick="openLetterPreview('${r.id}')" class="shrink-0">${badgeStatus(r.status)}</button>
+              </div>
+            `).join('') : '<p class="text-xs text-khaki-500">Belum ada pengajuan surat.</p>'}
+          </div>
+          <div class="bg-white rounded-2xl border border-khaki-200 p-5 shadow-sm">
+            <h4 class="font-extrabold text-sm text-khaki-900 mb-3">Pengumuman Terbaru</h4>
+            ${DB.informasi.slice(0, 3).map(i => `
+              <div class="py-2.5 border-b border-khaki-100 last:border-0 text-xs">
+                <div class="font-bold text-khaki-900">${escapeHtml(i.judul)}</div>
+                <div class="text-[11px] text-khaki-600 mt-0.5">${escapeHtml(i.isi)}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWargaAjukan(el) {
+      el.innerHTML = `
+        <div class="bg-white rounded-2xl border border-khaki-200 p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div><h3 class="font-extrabold text-sm text-khaki-900">Pilih Jenis Surat yang Ingin Diajukan</h3><p class="text-xs text-khaki-500">Tersedia ${DB.templates.length} template surat kategori A–K</p></div>
+            <button onclick="openNewRequestModal(currentSession.user)" class="px-4 py-2 rounded-xl bg-khaki-800 text-white text-xs font-bold">Form Pengajuan Cepat</button>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${DB.templates.filter(t => t.aktif).slice(0, 24).map(t => `
+              <div class="p-3.5 rounded-xl border border-khaki-200 hover:border-khaki-500 hover:bg-khaki-50 transition flex flex-col justify-between gap-2">
+                <div><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-khaki-200 text-khaki-900">Kat ${t.kategori}</span><div class="font-bold text-xs text-khaki-900 mt-1.5">${escapeHtml(t.nama)}</div></div>
+                <button onclick="openNewRequestModal(currentSession.user, '${t.id}')" class="text-[11px] font-bold text-khaki-700 hover:underline text-left">Ajukan Sekarang &rarr;</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWargaRiwayat(el) {
+      const myReqs = DB.requests.filter(r => r.nik === currentSession.user.nik);
+      el.innerHTML = `
+        <div class="bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-khaki-100 font-extrabold text-sm text-khaki-900">Riwayat & Unduh Surat Ber-TTE</div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-khaki-50 text-khaki-700 uppercase"><tr><th class="px-4 py-3">Nomor & Tanggal</th><th class="px-4 py-3">Jenis Surat</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+              <tbody class="divide-y divide-khaki-100">
+                ${myReqs.length ? myReqs.map(r => `
+                  <tr>
+                    <td class="px-4 py-3"><div class="font-bold">${escapeHtml(r.nomor)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(r.createdAt)}</div></td>
+                    <td class="px-4 py-3 font-medium">${escapeHtml(r.jenis)}</td>
+                    <td class="px-4 py-3">${badgeStatus(r.status)}</td>
+                    <td class="px-4 py-3 text-right"><button onclick="openLetterPreview('${r.id}')" class="px-3 py-1.5 rounded-lg bg-khaki-800 text-white font-bold">Lihat / Unduh</button></td>
+                  </tr>
+                `).join('') : '<tr><td colspan="4" class="px-4 py-8 text-center text-khaki-500">Belum ada pengajuan surat.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWargaPengaduan(el) {
+      el.innerHTML = `
+        <div class="max-w-xl bg-white rounded-2xl border border-khaki-200 p-6 shadow-sm">
+          <h3 class="font-extrabold text-sm text-khaki-900 mb-3">Sampaikan Pengaduan atau Aspirasi</h3>
+          <form onsubmit="submitWargaPengaduan(event)" class="space-y-3 text-xs">
+            <div><label class="block font-bold mb-1">Kategori</label><select id="wadu-kat" class="w-full px-3 py-2 rounded-xl border border-khaki-300"><option>Infrastruktur</option><option>Pelayanan</option><option>Sosial</option><option>Keamanan</option><option>Lainnya</option></select></div>
+            <div><label class="block font-bold mb-1">Isi Laporan / Aspirasi</label><textarea id="wadu-isi" rows="4" required placeholder="Tuliskan laporan Anda secara jelas..." class="w-full px-3 py-2 rounded-xl border border-khaki-300"></textarea></div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-bold">Kirim Laporan</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function submitWargaPengaduan(e) {
+      e.preventDefault();
+      DB.pengaduan.unshift({ id: uid('ADU'), tanggal: nowTimestamp().split(' ')[0], nama: currentSession.user.nama, nik: currentSession.user.nik, kategori: document.getElementById('wadu-kat').value, isi: document.getElementById('wadu-isi').value.trim(), status: 'Diajukan', tanggapan: 'Menunggu tindak lanjut aparatur kampung.' });
+      saveDB(); document.getElementById('wadu-isi').value = ''; showToast('Pengaduan Anda berhasil dikirim!');
+    }
+
+    function renderWargaInfo(el) {
+      el.innerHTML = `<div class="grid sm:grid-cols-2 gap-4">${DB.informasi.map(i => `<div class="bg-white rounded-2xl border border-khaki-200 p-5 shadow-sm"><div class="flex items-center justify-between mb-2">${badgeStatus(i.kategori)}<span class="text-[11px] text-khaki-500">${escapeHtml(i.tanggal)}</span></div><h4 class="font-extrabold text-sm text-khaki-900 mb-1.5">${escapeHtml(i.judul)}</h4><p class="text-xs text-khaki-700 leading-relaxed">${escapeHtml(i.isi)}</p></div>`).join('')}</div>`;
+    }
+
+    function renderSettingsModule(el) {
+      const tabs = [
+        { id: 'users', label: 'Manajemen User & Akses', icon: 'users-cog' },
+        { id: 'templates', label: 'Kelola Template Surat', icon: 'files' },
+        { id: 'identity', label: 'Identitas & Kop Surat', icon: 'landmark' },
+        { id: 'gas', label: 'Sinkronisasi Drive / GAS', icon: 'cloud-cog' }
+      ];
+      el.innerHTML = `
+        <div class="flex flex-wrap gap-2 mb-5">${tabs.map(t => `<button onclick="currentSettingsTab='${t.id}'; renderSettingsModule(document.getElementById('main-content')); if (window.lucide?.createIcons) window.lucide.createIcons();" class="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${currentSettingsTab === t.id ? 'bg-khaki-800 text-white shadow' : 'bg-white border border-khaki-200 text-khaki-800 hover:bg-khaki-100'}"><i data-lucide="${t.icon}" class="w-4 h-4"></i> ${t.label}</button>`).join('')}</div>
+        <div id="settings-tab-content"></div>
+      `;
+      const content = document.getElementById('settings-tab-content');
+      if (currentSettingsTab === 'users') renderSettingsUsers(content);
+      else if (currentSettingsTab === 'templates') renderSettingsTemplates(content);
+      else if (currentSettingsTab === 'identity') renderSettingsIdentity(content);
+      else if (currentSettingsTab === 'gas') renderSettingsGas(content);
+    }
+
+    function renderSettingsUsers(container) {
+      const isAdmin = currentSession?.user?.role === 'admin';
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-khaki-100 flex items-center justify-between">
+            <div><h3 class="font-extrabold text-sm text-khaki-900">Daftar Akun Aparatur & Hak Akses</h3><p class="text-[11px] text-khaki-500">Admin Utama: ${escapeHtml(DB.identity.adminNama)}</p></div>
+            <button onclick="openUserFormModal()" class="px-3.5 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white text-xs font-bold flex items-center gap-1.5"><i data-lucide="user-plus" class="w-4 h-4"></i> Tambah User</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-khaki-50 text-khaki-700 uppercase"><tr><th class="px-4 py-3">Nama & Jabatan</th><th class="px-4 py-3">Email</th>${isAdmin ? '<th class="px-4 py-3">Kata Sandi</th>' : ''}<th class="px-4 py-3">Peran</th><th class="px-4 py-3">Status</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+              <tbody class="divide-y divide-khaki-100">
+                ${DB.users.map(u => `
+                  <tr>
+                    <td class="px-4 py-3"><div class="font-bold">${escapeHtml(u.nama)}</div><div class="text-[11px] text-khaki-500">${escapeHtml(u.jabatan)}</div></td>
+                    <td class="px-4 py-3">${escapeHtml(u.email)}</td>
+                    ${isAdmin ? `<td class="px-4 py-3 font-mono font-bold text-khaki-900">${escapeHtml(u.password || '-')}</td>` : ''}
+                    <td class="px-4 py-3 uppercase font-bold text-khaki-800">${escapeHtml(u.role)}</td><td class="px-4 py-3">${badgeStatus(u.aktif ? 'Aktif' : 'Nonaktif')}</td>
+                    <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+                      <button onclick="openUserFormModal('${u.id}')" class="px-2.5 py-1 rounded-lg bg-khaki-200 hover:bg-khaki-300 text-khaki-900 font-bold">Edit</button>
+                      ${u.id !== 'USR-01' ? `<button onclick="deleteUserAccount('${u.id}')" class="px-2.5 py-1 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-bold">Hapus</button>` : ''}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openUserFormModal(editId = null) {
+      const user = editId ? DB.users.find(u => u.id === editId) : { nama: '', email: '', password: '', jabatan: '', role: 'operator', aktif: true, permissions: ['dashboard', 'surat', 'absensi', 'penduduk'] };
+      const body = `
+        <form id="user-form-modal" onsubmit="saveUserFromModal(event, '${editId || ''}')" class="space-y-4 text-xs">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="block font-bold text-khaki-800 mb-1">Nama Lengkap</label><input id="uf-nama" type="text" required value="${escapeHtml(user.nama)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+            <div><label class="block font-bold text-khaki-800 mb-1">Jabatan</label><input id="uf-jabatan" type="text" required value="${escapeHtml(user.jabatan)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="block font-bold text-khaki-800 mb-1">Email Login</label><input id="uf-email" type="email" required value="${escapeHtml(user.email)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+            <div><label class="block font-bold text-khaki-800 mb-1">Kata Sandi ${editId ? '(kosongkan jika tetap)' : ''}</label><input id="uf-pass" type="text" ${editId ? '' : 'required'} value="${editId ? '' : escapeHtml(user.password)}" placeholder="${editId ? 'Biarkan kosong jika tidak diubah' : 'Minimal 4 karakter'}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div><label class="block font-bold text-khaki-800 mb-1">Peran Sistem</label><select id="uf-role" class="w-full px-3 py-2 rounded-xl border border-khaki-300"><option value="admin" ${user.role==='admin'?'selected':''}>Admin Utama</option><option value="sekdes" ${user.role==='sekdes'?'selected':''}>Sekretaris Kampung</option><option value="kakam" ${user.role==='kakam'?'selected':''}>Kepala Kampung</option><option value="operator" ${user.role==='operator'?'selected':''}>Operator Pelayanan</option></select></div>
+            <div><label class="block font-bold text-khaki-800 mb-1">Status Akun</label><select id="uf-aktif" class="w-full px-3 py-2 rounded-xl border border-khaki-300"><option value="true" ${user.aktif?'selected':''}>Aktif</option><option value="false" ${!user.aktif?'selected':''}>Nonaktif</option></select></div>
+          </div>
+          <div><label class="block font-bold text-khaki-800 mb-2">Hak Akses Modul Granular</label><div class="grid grid-cols-2 sm:grid-cols-3 gap-2 p-3 rounded-xl bg-khaki-50 border border-khaki-200">${ALL_NAV_APARATUR.map(p => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="uf-perm rounded text-khaki-800" value="${p.id}" ${(user.permissions || []).includes(p.id) ? 'checked' : ''} /><span class="truncate">${escapeHtml(p.label)}</span></label>`).join('')}</div></div>
+        </form>
+      `;
+      openModal(editId ? 'Edit Akun & Hak Akses' : 'Tambah Akun Aparatur Baru', body, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Batal</button><button type="submit" form="user-form-modal" class="px-4 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white text-xs font-bold">Simpan Akun User</button>`, 'max-w-2xl');
+    }
+
+    function saveUserFromModal(e, editId) {
+      e.preventDefault();
+      const nama = document.getElementById('uf-nama').value.trim();
+      const jabatan = document.getElementById('uf-jabatan').value.trim();
+      const email = document.getElementById('uf-email').value.trim().toLowerCase();
+      const pass = document.getElementById('uf-pass').value;
+      const role = document.getElementById('uf-role').value;
+      const aktif = document.getElementById('uf-aktif').value === 'true';
+      const permissions = [...document.querySelectorAll('.uf-perm:checked')].map(cb => cb.value);
+      if (editId) { const idx = DB.users.findIndex(u => u.id === editId); if (idx >= 0) DB.users[idx] = { ...DB.users[idx], nama, jabatan, email, role, aktif, permissions, password: pass || DB.users[idx].password }; }
+      else DB.users.push({ id: uid('USR'), nama, jabatan, email, password: pass || '123456', role, aktif, permissions });
+      saveDB(); closeModal(); showToast('Akun aparatur berhasil disimpan!'); renderSettingsUsers(document.getElementById('settings-tab-content')); if (window.lucide?.createIcons) window.lucide.createIcons();
+    }
+
+    function deleteUserAccount(id) { DB.users = DB.users.filter(u => u.id !== id); saveDB(); showToast('Akun aparatur dihapus.', 'info'); renderSettingsUsers(document.getElementById('settings-tab-content')); if (window.lucide?.createIcons) window.lucide.createIcons(); }
+
+    function renderSettingsTemplates(container) {
+      container.innerHTML = `
+        <div class="bg-white rounded-2xl border border-khaki-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-khaki-100 flex items-center justify-between"><h3 class="font-extrabold text-sm text-khaki-900">Kelola Template Surat (${DB.templates.length} Template)</h3><button onclick="openTemplateModal()" class="px-3.5 py-2 rounded-xl bg-khaki-800 text-white text-xs font-bold">+ Tambah Template</button></div>
+          <div class="overflow-x-auto max-h-[500px]">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-khaki-50 text-khaki-700 uppercase sticky top-0"><tr><th class="px-4 py-3">Kat</th><th class="px-4 py-3">Nama Template</th><th class="px-4 py-3">Kode</th><th class="px-4 py-3 text-right">Aksi</th></tr></thead>
+              <tbody class="divide-y divide-khaki-100">${DB.templates.map(t => `<tr><td class="px-4 py-2.5"><span class="px-2 py-0.5 rounded bg-khaki-200 font-bold">${t.kategori}</span></td><td class="px-4 py-2.5 font-semibold">${escapeHtml(t.nama)}</td><td class="px-4 py-2.5 font-mono text-[11px] text-khaki-500">${escapeHtml(t.kode)}</td><td class="px-4 py-2.5 text-right whitespace-nowrap space-x-1"><button onclick="openTemplateModal('${t.id}')" class="px-2 py-1 rounded bg-khaki-200 font-bold">Edit</button><button onclick="deleteTemplate('${t.id}')" class="px-2 py-1 rounded bg-red-100 text-red-700 font-bold">Hapus</button></td></tr>`).join('')}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openTemplateModal(editId = null) {
+      const tpl = editId ? DB.templates.find(t => t.id === editId) : { kategori: 'A', kode: '470/000/AK', nama: '', isi: 'Menerangkan bahwa {{NAMA}} (NIK: {{NIK}}) untuk keperluan {{KEPERLUAN}}.', aktif: true };
+      const body = `<form id="tpl-form" onsubmit="saveTemplateModal(event, '${editId || ''}')" class="space-y-3 text-xs"><div class="grid grid-cols-3 gap-3"><div><label class="block font-bold mb-1">Kategori</label><select id="tp-kat" class="w-full px-3 py-2 rounded-xl border border-khaki-300">${['A','B','C','D','E','F','G','H','I','J','K'].map(k => `<option value="${k}" ${tpl.kategori===k?'selected':''}>Kat ${k}</option>`).join('')}</select></div><div class="col-span-2"><label class="block font-bold mb-1">Kode Klasifikasi</label><input id="tp-kode" type="text" required value="${escapeHtml(tpl.kode)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div></div><div><label class="block font-bold mb-1">Nama Jenis Surat</label><input id="tp-nama" type="text" required value="${escapeHtml(tpl.nama)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div><div><label class="block font-bold mb-1">Isi Template</label><textarea id="tp-isi" rows="7" required class="w-full px-3 py-2 rounded-xl border border-khaki-300 font-mono text-[11px]">${escapeHtml(tpl.isi)}</textarea></div></form>`;
+      openModal(editId ? 'Edit Template Surat' : 'Tambah Template Surat Baru', body, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Batal</button><button type="submit" form="tpl-form" class="px-4 py-2 rounded-xl bg-khaki-800 text-white text-xs font-bold">Simpan Template</button>`, 'max-w-2xl');
+    }
+
+    function saveTemplateModal(e, editId) {
+      e.preventDefault();
+      const rec = { kategori: document.getElementById('tp-kat').value, kode: document.getElementById('tp-kode').value.trim(), nama: document.getElementById('tp-nama').value.trim(), isi: document.getElementById('tp-isi').value, aktif: true };
+      if (editId) { const idx = DB.templates.findIndex(t => t.id === editId); if (idx >= 0) DB.templates[idx] = { ...DB.templates[idx], ...rec }; }
+      else DB.templates.unshift({ id: uid('TPL'), ...rec });
+      saveDB(); closeModal(); showToast('Template surat berhasil disimpan!'); renderSettingsTemplates(document.getElementById('settings-tab-content'));
+    }
+
+    function deleteTemplate(id) { DB.templates = DB.templates.filter(t => t.id !== id); saveDB(); showToast('Template surat dihapus.', 'info'); renderSettingsTemplates(document.getElementById('settings-tab-content')); }
+
+    function renderSettingsIdentity(container) {
+      const idn = DB.identity;
+      container.innerHTML = `
+        <form onsubmit="saveIdentityForm(event)" class="bg-white rounded-2xl border border-khaki-200 p-6 shadow-sm space-y-4 text-xs max-w-3xl">
+          <div class="flex items-center gap-4 pb-4 border-b border-khaki-100"><img id="preview-idn-logo" src="${idn.logo || DEFAULT_LOGO_SVG}" class="w-16 h-16 rounded-xl border border-khaki-200 p-1 object-contain" /><div><label class="block font-bold text-khaki-900 mb-1">Logo Kop Surat</label><input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="text-xs" /></div></div>
+          <div class="grid sm:grid-cols-3 gap-3"><div><label class="block font-bold mb-1">Kabupaten</label><input id="idn-kab" value="${escapeHtml(idn.kabupaten)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div><div><label class="block font-bold mb-1">Kecamatan</label><input id="idn-kec" value="${escapeHtml(idn.kecamatan)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div><div><label class="block font-bold mb-1">Kampung</label><input id="idn-kmp" value="${escapeHtml(idn.kampung)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div></div>
+          <div><label class="block font-bold mb-1">Alamat Lengkap</label><input id="idn-alamat" value="${escapeHtml(idn.alamat)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div>
+          <div class="grid sm:grid-cols-2 gap-3"><div><label class="block font-bold mb-1">Email Resmi</label><input id="idn-email" value="${escapeHtml(idn.email)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div><div><label class="block font-bold mb-1">Telepon / WA</label><input id="idn-telp" value="${escapeHtml(idn.telepon)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div></div>
+          <div class="grid sm:grid-cols-3 gap-3"><div><label class="block font-bold mb-1">Kepala Kampung</label><input id="idn-kakam" value="${escapeHtml(idn.kakam)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div><div><label class="block font-bold mb-1">Sekretaris Kampung</label><input id="idn-sekdes" value="${escapeHtml(idn.sekdes)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div><div><label class="block font-bold mb-1">Admin Utama</label><input id="idn-admin" value="${escapeHtml(idn.adminNama)}" class="w-full px-3 py-2 rounded-xl border border-khaki-300" /></div></div>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-bold">Simpan Identitas & Kop Surat</button>
+        </form>
+      `;
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => { DB.identity.logo = ev.target.result; document.getElementById('preview-idn-logo').src = DB.identity.logo; document.getElementById('sidebar-logo').src = DB.identity.logo; document.getElementById('auth-logo').src = DB.identity.logo; saveDB(); showToast('Logo berhasil diperbarui!'); };
+      reader.readAsDataURL(file);
+    }
+
+    function saveIdentityForm(e) {
+      e.preventDefault();
+      DB.identity.kabupaten = document.getElementById('idn-kab').value.trim(); DB.identity.kecamatan = document.getElementById('idn-kec').value.trim(); DB.identity.kampung = document.getElementById('idn-kmp').value.trim();
+      DB.identity.alamat = document.getElementById('idn-alamat').value.trim(); DB.identity.email = document.getElementById('idn-email').value.trim(); DB.identity.telepon = document.getElementById('idn-telp').value.trim();
+      DB.identity.kakam = document.getElementById('idn-kakam').value.trim(); DB.identity.sekdes = document.getElementById('idn-sekdes').value.trim(); DB.identity.adminNama = document.getElementById('idn-admin').value.trim();
+      saveDB(); showToast('Identitas kampung & kop surat berhasil disimpan!');
+    }
+
+    function renderSettingsGas(container) {
+      if (!DB.gasConfig.lockPassword) DB.gasConfig.lockPassword = 'pasword1234';
+      if (!isGasMenuUnlocked) {
+        container.innerHTML = `
+          <div class="max-w-md mx-auto bg-white rounded-2xl border border-khaki-200 p-6 shadow-sm text-center space-y-4">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-800 flex items-center justify-center mx-auto">
+              <i data-lucide="lock" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h3 class="font-extrabold text-sm text-khaki-900">Menu Sinkronisasi Drive / GAS Terkunci</h3>
+              <p class="text-[11px] text-khaki-600 mt-1">Masukkan password khusus untuk membuka pengaturan Google Sheet, Drive, Script, dan Backup JSON.</p>
+            </div>
+            <form onsubmit="unlockGasMenu(event)" class="space-y-3 text-left">
+              <input id="gas-unlock-input" type="password" required placeholder="Masukkan password menu GAS" class="w-full px-3 py-2.5 rounded-xl border border-khaki-300 text-xs focus:ring-2 focus:ring-khaki-600 outline-none" />
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white text-xs font-bold flex items-center justify-center gap-1.5">
+                <i data-lucide="unlock" class="w-4 h-4"></i> Buka Menu GAS
+              </button>
+            </form>
+          </div>
+        `;
+        return;
+      }
+
+      const gasSampleCode = `// Kode Google Apps Script (Code.gs) - SIPAK-AK v2.8 Kampung Astra Ksetra
+// Mendukung: Backup DB_BACKUP + Upload Foto Absensi JPG + Upload Scan Surat + Backup JSON Harian Pukul 12:00 Siang ke Drive
+function readChunkedBackup(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 1) return '';
+  var vals = sheet.getRange(1, 1, lastRow, 1).getValues();
+  var out = '';
+  for (var i = 0; i < vals.length; i++) {
+    out += String(vals[i][0] || '');
+  }
+  return out;
+}
+
+function writeChunkedBackup(sheet, rawText) {
+  var CHUNK_SIZE = 40000; // Di bawah batas maksimum 50.000 karakter per sel Google Sheets
+  sheet.clearContents();
+  var rows = [];
+  var str = String(rawText || '');
+  for (var i = 0; i < str.length; i += CHUNK_SIZE) {
+    rows.push([str.substring(i, i + CHUNK_SIZE)]);
+  }
+  if (rows.length > 0) {
+    sheet.getRange(1, 1, rows.length, 1).setValues(rows);
+  }
+  sheet.getRange(1, 2).setValue('Terakhir disinkronkan: ' + new Date().toLocaleString('id-ID') + ' (' + rows.length + ' blok)');
+}
+
+function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DB_BACKUP');
+  if (!sheet) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', message: 'Siap menerima sinkronisasi & backup SIPAK-AK v2.8' }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+  var data = readChunkedBackup(sheet);
+  return ContentService.createTextOutput(data || '{}')
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    var raw = e.postData.contents || '{}';
+    var body = {};
+    try { body = JSON.parse(raw); } catch (_) {}
+
+    // 1. Upload foto absensi terkompresi ke folder privat Google Drive.
+    // File tidak dibagikan ke publik; akses mengikuti izin akun pemilik Drive.
+    if (body && body.action === 'uploadAttendancePhoto' && body.base64Data) {
+      var attendanceFolderName = 'ABSENSI_FOTO_SIPAK_AK';
+      var attendanceFolders = DriveApp.getFoldersByName(attendanceFolderName);
+      var attendanceFolder = attendanceFolders.hasNext() ? attendanceFolders.next() : DriveApp.createFolder(attendanceFolderName);
+      var safeId = String(body.attendanceId || Date.now()).replace(/[^A-Za-z0-9_-]/g, '');
+      var safeDate = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyyMMdd_HHmmss');
+      var mime = String(body.mimeType || 'image/jpeg');
+      if (mime !== 'image/jpeg' && mime !== 'image/png' && mime !== 'image/webp') {
+        throw new Error('Format foto tidak didukung: ' + mime);
+      }
+      var ext = mime === 'image/png' ? '.png' : (mime === 'image/webp' ? '.webp' : '.jpg');
+      var bytes = Utilities.base64Decode(body.base64Data);
+      if (bytes.length > 1500000) throw new Error('Ukuran foto masih terlalu besar. Maksimum 1,5 MB.');
+      var photoBlob = Utilities.newBlob(bytes, mime, 'ABSENSI_' + safeDate + '_' + safeId + ext);
+      var photoFile = attendanceFolder.createFile(photoBlob);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success',
+        fileId: photoFile.getId(),
+        fileUrl: 'https://drive.google.com/file/d/' + photoFile.getId() + '/view',
+        fileName: photoFile.getName(),
+        sizeBytes: bytes.length
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 2. Upload Scan Surat Masuk/Keluar ke Google Drive
+    if (body && body.action === 'uploadScan' && body.base64Data) {
+      var folderName = 'SCAN_SURAT_SIPAK_AK';
+      var folders = DriveApp.getFoldersByName(folderName);
+      var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+      var blob = Utilities.newBlob(Utilities.base64Decode(body.base64Data), body.mimeType || 'application/octet-stream', body.fileName || ('SCAN_' + Date.now()));
+      var file = folder.createFile(blob);
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success', fileId: file.getId(), fileUrl: file.getUrl(), fileName: file.getName()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 2. Backup JSON Harian Terpisah ke folder BACKUP_JSON_SIPAK_AK di Google Drive
+    if (body && body.action === 'dailyBackup' && body.payload) {
+      var bFolderName = 'BACKUP_JSON_SIPAK_AK';
+      var bFolders = DriveApp.getFoldersByName(bFolderName);
+      var bFolder = bFolders.hasNext() ? bFolders.next() : DriveApp.createFolder(bFolderName);
+      var bFileName = body.fileName || ('BACKUP_SIPAK_AK_' + Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd') + '.json');
+      var jsonContent = JSON.stringify(body.payload, null, 2);
+      var existing = bFolder.getFilesByName(bFileName);
+      var bFile;
+      if (existing.hasNext()) {
+        bFile = existing.next();
+        bFile.setContent(jsonContent);
+      } else {
+        bFile = bFolder.createFile(bFileName, jsonContent, MimeType.PLAIN_TEXT);
+      }
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'success', fileId: bFile.getId(), fileName: bFile.getName(), fileUrl: bFile.getUrl()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    // 3. Default: Simpan backup JSON database ke sheet DB_BACKUP secara terpecah (aman >50.000 karakter)
+    var lock = LockService.getScriptLock();
+    lock.waitLock(15000);
+    try {
+      var ss = SpreadsheetApp.getActiveSpreadsheet();
+      var sheet = ss.getSheetByName('DB_BACKUP') || ss.insertSheet('DB_BACKUP');
+      writeChunkedBackup(sheet, raw);
+
+      // 4. Sinkronisasi otomatis ke masing-masing sheet agar mudah dibaca & tidak tercampur
+      if (body && body.identity && body.users) {
+        syncAllSheets(ss, body);
+      }
+    } finally {
+      lock.releaseLock();
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'success', savedAt: new Date().toISOString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+// Menulis ulang setiap koleksi data ke sheet terpisah dengan header yang rapi
+function syncAllSheets(ss, db) {
+  function writeSheet(name, headers, rows) {
+    var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    sh.clearContents();
+    var values = [headers].concat(rows || []);
+    sh.getRange(1, 1, values.length, headers.length).setValues(values);
+    sh.getRange(1, 1, 1, headers.length).setFontWeight('bold');
+  }
+
+  writeSheet('PELAYANAN_SURAT',
+    ['ID', 'Nomor', 'Jenis Surat', 'Nama Pemohon', 'NIK', 'JK', 'TTL', 'Agama', 'Pekerjaan', 'Alamat', 'Keperluan', 'Status', 'Tanggal', 'Penandatangan', 'Kode TTE'],
+    (db.requests || []).map(function(r) { return [r.id || '', r.nomor || '', r.jenis || '', r.nama || '', r.nik || '', r.jk || '', r.ttl || '', r.agama || '', r.pekerjaan || '', r.alamat || '', r.keperluan || '', r.status || '', r.createdAt || '', r.signedBy || '', r.tteCode || '']; })
+  );
+
+  writeSheet('ABSENSI',
+    ['ID', 'Nama', 'Jabatan', 'Jenis', 'Waktu', 'Catatan', 'Status Foto', 'Foto Drive ID', 'Link Foto Drive'],
+    (db.absensi || []).map(function(a) { return [a.id || '', a.nama || '', a.jabatan || '', a.jenis || '', a.waktu || '', a.catatan || '', a.fotoStatus || (a.foto ? 'Lokal' : 'Tidak ada'), a.fotoDriveId || '', a.fotoDriveUrl || '']; })
+  );
+
+  writeSheet('SURAT_MASUK_KELUAR',
+    ['ID', 'Jenis', 'Tanggal', 'Nomor', 'Pengirim/Penerima', 'Perihal', 'Disposisi', 'Status', 'Link Scan Drive'],
+    (db.persuratan || []).map(function(p) { return [p.id || '', p.jenis || '', p.tanggal || '', p.nomor || '', p.pihak || '', p.perihal || '', p.disposisi || '', p.status || '', p.scanUrl || '']; })
+  );
+
+  writeSheet('PENDUDUK',
+    ['ID', 'NIK', 'No KK', 'Nama', 'Nama Ibu', 'JK', 'TTL', 'Agama', 'Pekerjaan', 'No HP', 'Alamat', 'Bansos'],
+    (db.residents || []).map(function(r) { return [r.id || '', r.nik || '', r.kk || '', r.nama || '', r.ibu || '', r.jk || '', r.ttl || '', r.agama || '', r.pekerjaan || '', r.hp || '', r.alamat || '', r.bansos || '']; })
+  );
+
+  writeSheet('PENGADUAN',
+    ['ID', 'Tanggal', 'Nama Pelapor', 'Kategori', 'Isi Laporan', 'Tanggapan', 'Status'],
+    (db.pengaduan || []).map(function(p) { return [p.id || '', p.tanggal || '', p.nama || '', p.kategori || '', p.isi || '', p.tanggapan || '', p.status || '']; })
+  );
+
+  writeSheet('INFORMASI',
+    ['ID', 'Tanggal', 'Kategori', 'Judul', 'Isi'],
+    (db.informasi || []).map(function(i) { return [i.id || '', i.tanggal || '', i.kategori || '', i.judul || '', i.isi || '']; })
+  );
+
+  writeSheet('TPK',
+    ['ID', 'Kegiatan', 'Lokasi', 'Volume', 'Anggaran', 'Progres (%)', 'Penanggung Jawab', 'Status'],
+    (db.tpk || []).map(function(t) { return [t.id || '', t.kegiatan || '', t.lokasi || '', t.volume || '', t.anggaran || 0, t.progres || 0, t.penanggungJawab || '', t.status || '']; })
+  );
+
+  writeSheet('AGENDA',
+    ['ID', 'Tanggal', 'Waktu', 'Judul', 'Tempat', 'Peserta', 'Status'],
+    (db.agenda || []).map(function(a) { return [a.id || '', a.tanggal || '', a.waktu || '', a.judul || '', a.tempat || '', a.peserta || '', a.status || '']; })
+  );
+
+  writeSheet('NOTULEN',
+    ['ID', 'Tanggal', 'Nama Rapat', 'Pimpinan', 'Peserta', 'Ringkasan Keputusan'],
+    (db.notulen || []).map(function(n) { return [n.id || '', n.tanggal || '', n.rapat || '', n.pimpinan || '', n.peserta || '', n.ringkasan || '']; })
+  );
+
+  writeSheet('ASET',
+    ['ID', 'Kode', 'Nama Aset', 'Kategori', 'Tahun', 'Jumlah', 'Nilai', 'Kondisi', 'Lokasi'],
+    (db.aset || []).map(function(a) { return [a.id || '', a.kode || '', a.nama || '', a.kategori || '', a.tahun || '', a.jumlah || 0, a.nilai || 0, a.kondisi || '', a.lokasi || '']; })
+  );
+
+  writeSheet('BUMKAM',
+    ['ID', 'Unit Usaha', 'Pengelola', 'Modal', 'Omzet Bulanan', 'Keterangan', 'Status'],
+    (db.bumkam || []).map(function(b) { return [b.id || '', b.unit || '', b.pengelola || '', b.modal || 0, b.omzetBulanan || 0, b.keterangan || '', b.status || '']; })
+  );
+
+  writeSheet('APBKAM',
+    ['ID', 'Tahun', 'Jenis', 'Kategori', 'Anggaran', 'Realisasi'],
+    (db.apbkam || []).map(function(a) { return [a.id || '', a.tahun || '', a.jenis || '', a.kategori || '', a.anggaran || 0, a.realisasi || 0]; })
+  );
+
+  writeSheet('USERS',
+    ['ID', 'Nama', 'Jabatan', 'Email', 'Password (SHA-256)', 'Peran', 'Aktif'],
+    (db.users || []).map(function(u) { return [u.id || '', u.nama || '', u.jabatan || '', u.email || '', hashPasswordSHA256(u.password || ''), u.role || '', u.aktif ? 'Ya' : 'Tidak']; })
+  );
+
+  writeSheet('KONFIGURASI_KEAMANAN',
+    ['Kunci', 'Nilai (SHA-256)', 'Keterangan'],
+    [
+      ['GAS_MENU_LOCK_PASSWORD', hashPasswordSHA256((db.gasConfig && db.gasConfig.lockPassword) || 'pasword1234'), 'Password kunci menu Sinkronisasi Drive / GAS']
+    ]
+  );
+
+  writeSheet('TEMPLATE_SURAT',
+    ['ID', 'Kategori', 'Kode', 'Nama Template', 'Aktif'],
+    (db.templates || []).map(function(t) { return [t.id || '', t.kategori || '', t.kode || '', t.nama || '', t.aktif ? 'Ya' : 'Tidak']; })
+  );
+}
+
+// Enkripsi satu arah (SHA-256) agar password di Google Sheet tidak terbaca sebagai teks biasa
+function hashPasswordSHA256(plainText) {
+  if (!plainText) return '';
+  var rawHash = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(plainText), Utilities.Charset.UTF_8);
+  var hex = '';
+  for (var i = 0; i < rawHash.length; i++) {
+    var b = (rawHash[i] + 256) % 256;
+    var s = b.toString(16);
+    hex += (s.length === 1 ? '0' + s : s);
+  }
+  return hex;
+}
+
+// Jalankan fungsi ini SEKALI di editor Apps Script agar Google otomatis membackup setiap jam 12:00 siang
+function setupDailyBackupTrigger() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'scheduledDailyBackupJob') {
+      ScriptApp.deleteTrigger(triggers[i]);
+    }
+  }
+  ScriptApp.newTrigger('scheduledDailyBackupJob')
+    .timeBased()
+    .everyDays(1)
+    .atHour(12)
+    .create();
+}
+
+function scheduledDailyBackupJob() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('DB_BACKUP');
+  if (!sheet) return;
+  var raw = readChunkedBackup(sheet);
+  if (!raw) return;
+  var bFolderName = 'BACKUP_JSON_SIPAK_AK';
+  var bFolders = DriveApp.getFoldersByName(bFolderName);
+  var bFolder = bFolders.hasNext() ? bFolders.next() : DriveApp.createFolder(bFolderName);
+  var dateStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
+  var fileName = 'BACKUP_SIPAK_AK_' + dateStr + '.json';
+  var existing = bFolder.getFilesByName(fileName);
+  if (existing.hasNext()) {
+    existing.next().setContent(raw);
+  } else {
+    bFolder.createFile(fileName, raw, MimeType.PLAIN_TEXT);
+  }
+}`;
+
+      container.innerHTML = `
+        <div class="space-y-5 text-xs">
+          <div class="grid lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl border border-khaki-200 p-6 shadow-sm space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-extrabold text-sm text-khaki-900">Koneksi Google Apps Script (Web App)</h3>
+                <button type="button" onclick="lockGasMenu()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold flex items-center gap-1">
+                  <i data-lucide="lock" class="w-3.5 h-3.5"></i> Kunci Kembali
+                </button>
+              </div>
+              <p class="text-khaki-600">Masukkan URL Web App GAS untuk sinkronisasi cadangan database. Jika kosong, aplikasi berjalan 100% menggunakan <b>localStorage</b>.</p>
+              <div><label class="block font-bold mb-1">URL Web App GAS</label><input id="gas-url" type="url" value="${escapeHtml(DB.gasConfig?.url || '')}" placeholder="https://script.google.com/macros/s/XXXX/exec" class="w-full px-3 py-2.5 rounded-xl border border-khaki-300" /></div>
+              <label class="flex items-center gap-2 cursor-pointer"><input id="gas-auto" type="checkbox" ${DB.gasConfig?.autoSync ? 'checked' : ''} class="rounded text-khaki-800" /><span class="font-semibold">Aktifkan sinkronisasi otomatis ke Sheet</span></label>
+              <label class="flex items-center gap-2 cursor-pointer"><input id="gas-auto-daily" type="checkbox" ${DB.gasConfig?.autoDailyBackup !== false ? 'checked' : ''} class="rounded text-khaki-800" /><span class="font-semibold">Backup JSON otomatis harian ke Drive (Jam 12:00 Siang)</span></label>
+              <div class="text-[11px] text-khaki-600 bg-khaki-50 border border-khaki-200 rounded-lg px-3 py-2">Backup Harian Terakhir: <b id="last-daily-backup-label">${DB.gasConfig?.lastDailyBackupDate ? escapeHtml(formatTanggalIndonesia(DB.gasConfig.lastDailyBackupDate)) : 'Belum ada'}</b></div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="saveGasConfig()" class="px-4 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-bold">Simpan URL</button>
+                <button onclick="testGasConnection()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold">Tes Koneksi</button>
+                <button onclick="pushDbToGas(false)" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold">Kirim Sekarang</button>
+                <button onclick="pullDbFromGas()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold">Tarik Data Sheet</button>
+                <button onclick="runDailyJsonBackupToDrive(false)" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold">Backup JSON ke Drive</button>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-khaki-200 p-6 shadow-sm space-y-4">
+              <h3 class="font-extrabold text-sm text-khaki-900">Cadangan & Pemulihan Data (JSON)</h3>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="exportJsonBackup()" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i> Ekspor Backup JSON</button>
+                <label class="px-4 py-2.5 rounded-xl bg-khaki-200 hover:bg-khaki-300 text-khaki-900 font-bold flex items-center gap-1.5 cursor-pointer"><i data-lucide="upload" class="w-4 h-4"></i> Impor Backup JSON<input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" /></label>
+              </div>
+              <div class="pt-4 border-t border-khaki-100 space-y-2">
+                <h4 class="font-bold text-khaki-900">Keamanan: Ganti Password Menu GAS</h4>
+                <form onsubmit="changeGasLockPassword(event)" class="flex flex-wrap gap-2">
+                  <input id="gas-new-lock-pass" type="text" required minlength="4" placeholder="Password baru menu GAS" class="flex-1 min-w-[160px] px-3 py-2 rounded-xl border border-khaki-300 text-xs" />
+                  <button type="submit" class="px-3.5 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-bold">Simpan Password</button>
+                </form>
+              </div>
+              <div class="pt-4 border-t border-khaki-100"><button onclick="confirmResetDatabase()" class="px-4 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-bold flex items-center gap-1.5"><i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset ke Data Awal Demo</button></div>
+            </div>
+          </div>
+
+          <!-- PANDUAN PENGATURAN GOOGLE SHEET & APPS SCRIPT -->
+          <div class="bg-white rounded-2xl border border-khaki-200 p-6 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-khaki-100">
+              <div>
+                <h3 class="font-extrabold text-sm text-khaki-900 flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4 text-khaki-700"></i> Panduan Pengaturan Google Sheet & Google Apps Script</h3>
+                <p class="text-[11px] text-khaki-500 mt-0.5">Ikuti 5 langkah berikut agar database SIPAK-AK v2.8 terhubung ke Google Sheet Anda.</p>
+              </div>
+              <button type="button" onclick="copyGasScriptCode()" class="px-3.5 py-2 rounded-xl bg-khaki-800 hover:bg-khaki-900 text-white font-bold flex items-center gap-1.5 shrink-0">
+                <i data-lucide="copy" class="w-4 h-4"></i> Salin Kode GAS
+              </button>
+            </div>
+            <ol class="list-decimal list-inside space-y-2 text-khaki-700 leading-relaxed">
+              <li>Buat <b>Google Spreadsheet baru</b> di Google Drive, beri nama misalnya <code>DB_SIPAK_AK_ASTRA_KSETRA</code>.</li>
+              <li>Buat sheet (tab) baru di bagian bawah dengan nama tepat: <b><code>DB_BACKUP</code></b>.</li>
+              <li>Klik menu <b>Ekstensi &rarr; Apps Script</b>, hapus kode bawaan, lalu <b>tempel (paste)</b> kode di bawah ini dan klik <b>Simpan</b>.</li>
+              <li>Klik tombol <b>Deploy &rarr; New deployment</b> (Penerapan baru), pilih jenis <b>Web app</b>:
+                <ul class="list-disc list-inside ml-5 mt-1 space-y-0.5 text-[11px]">
+                  <li><b>Execute as (Jalankan sebagai):</b> <code>Me</code> (Saya)</li>
+                  <li><b>Who has access (Siapa yang memiliki akses):</b> <code>Anyone</code> (Siapa saja)</li>
+                </ul>
+              </li>
+              <li>Klik <b>Deploy</b>, izinkan akses akun Google, lalu salin <b>URL Web App</b> (berakhiran <code>/exec</code>) dan tempelkan ke kolom <b>URL Web App GAS</b> di atas, lalu klik <b>Simpan URL</b> dan <b>Tes Koneksi</b>.</li>
+            </ol>
+            <textarea id="gas-script-code-box" readonly rows="12" class="w-full p-3.5 rounded-xl bg-khaki-950 text-emerald-300 font-mono text-[11px] border border-khaki-800 outline-none">${escapeHtml(gasSampleCode)}</textarea>
+          </div>
+        </div>
+      `;
+    }
+
+    function copyGasScriptCode() {
+      const box = document.getElementById('gas-script-code-box');
+      if (!box) return;
+      box.select();
+      box.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Kode Google Apps Script berhasil disalin ke clipboard!');
+      } catch (e) {
+        showToast('Gagal menyalin otomatis. Silakan blok & salin manual.', 'warning');
+      }
+    }
+
+    function saveGasConfig() {
+      DB.gasConfig.url = document.getElementById('gas-url').value.trim();
+      DB.gasConfig.autoSync = document.getElementById('gas-auto').checked;
+      const dailyEl = document.getElementById('gas-auto-daily');
+      if (dailyEl) DB.gasConfig.autoDailyBackup = dailyEl.checked;
+      saveDB(); updateSyncBadge(); showToast('Konfigurasi Google Apps Script disimpan!');
+    }
+
+    function unlockGasMenu(e) {
+      e.preventDefault();
+      const input = document.getElementById('gas-unlock-input')?.value || '';
+      const currentPass = DB.gasConfig?.lockPassword || 'pasword1234';
+      if (input === currentPass) {
+        isGasMenuUnlocked = true;
+        showToast('Menu Sinkronisasi Drive / GAS berhasil dibuka.');
+        renderSettingsGas(document.getElementById('settings-tab-content'));
+        if (window.lucide?.createIcons) window.lucide.createIcons();
+      } else {
+        showToast('Password menu GAS salah!', 'error');
+      }
+    }
+
+    function lockGasMenu() {
+      isGasMenuUnlocked = false;
+      showToast('Menu Sinkronisasi Drive / GAS telah dikunci.', 'info');
+      renderSettingsGas(document.getElementById('settings-tab-content'));
+      if (window.lucide?.createIcons) window.lucide.createIcons();
+    }
+
+    function changeGasLockPassword(e) {
+      e.preventDefault();
+      const newPass = document.getElementById('gas-new-lock-pass')?.value.trim();
+      if (!newPass || newPass.length < 4) {
+        showToast('Password baru minimal 4 karakter.', 'warning');
+        return;
+      }
+      DB.gasConfig.lockPassword = newPass;
+      saveDB();
+      document.getElementById('gas-new-lock-pass').value = '';
+      showToast('Password menu Sinkronisasi Drive / GAS berhasil diperbarui!');
+    }
+
+    async function testGasConnection() {
+      const url = document.getElementById('gas-url')?.value.trim() || DB.gasConfig?.url;
+      if (!url) { showToast('Masukkan URL Web App GAS terlebih dahulu.', 'warning'); return; }
+      showToast('Menguji koneksi ke URL GAS...', 'info');
+      try {
+        const res = await fetch(url, { method: 'GET' });
+        if (res.ok) showToast('Koneksi ke Google Apps Script berhasil!');
+        else showToast(`Server merespons status HTTP ${res.status}`, 'warning');
+      } catch (e) {
+        showToast('Gagal terhubung (periksa CORS / izin deployment Web App): ' + e.message, 'error');
+      }
+    }
+
+    function startClock() {
+      const tick = () => {
+        const el = document.getElementById('live-clock');
+        if (!el) return;
+        const now = new Date();
+        el.textContent = now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }) + ' • ' + now.toLocaleTimeString('id-ID');
+        checkScheduledDailyBackup();
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    function exportJsonBackup() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(DB, null, 2)], { type: 'application/json' })); a.download = `BACKUP-SIPAK-AK-${nowTimestamp().split(' ')[0]}.json`; a.click(); showToast('File backup JSON berhasil diunduh!'); }
+    function importJsonBackup(e) { const file = e.target.files?.[0]; if (!file) return; const reader = new FileReader(); reader.onload = ev => { try { const parsed = JSON.parse(ev.target.result); if (!parsed || typeof parsed !== 'object' || !parsed.identity || !Array.isArray(parsed.users)) throw new Error('Struktur JSON tidak valid'); DB = parsed; const keys = ['residents','templates','requests','absensi','persuratan','pengaduan','informasi','tpk','agenda','notulen','aset','bumkam','apbkam']; keys.forEach(k => { if (!Array.isArray(DB[k])) DB[k] = []; }); if (!DB.gasConfig) DB.gasConfig = { autoSync: false }; if (!saveDB(true)) throw new Error('Data tidak dapat disimpan ke browser'); showToast('Backup JSON berhasil dipulihkan!'); navigate('settings'); } catch (err) { showToast('Gagal impor JSON: ' + err.message, 'error'); } }; reader.readAsText(file); }
+    function confirmResetDatabase() { openModal('Konfirmasi Reset Data', `<p class="text-xs text-khaki-700">Reset seluruh data lokal ke kondisi awal demo SIPAK-AK v2.8?</p>`, `<button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-khaki-200 text-khaki-900 text-xs font-bold">Batal</button><button onclick="executeResetDatabase()" class="px-4 py-2 rounded-xl bg-red-700 text-white text-xs font-bold">Ya, Reset Data</button>`, 'max-w-md'); }
+    function executeResetDatabase() { DB = createInitialDB(); saveDB(); closeModal(); showToast('Database berhasil direset ke awal demo.', 'info'); navigate('dashboard'); }
+
+    function checkUrlVerify() {
+      const code = new URLSearchParams(window.location.search).get('verify');
+      if (!code) return false;
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('public-verify-screen').classList.remove('hidden');
+      const found = DB.requests.find(r => r.tteCode && r.tteCode.toUpperCase() === code.toUpperCase());
+      document.getElementById('verify-content').innerHTML = !found
+        ? `<div class="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 font-bold">Kode TTE "${escapeHtml(code)}" tidak ditemukan.</div>`
+        : `<div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">DOKUMEN ASLI & TERVERIFIKASI</div><div class="flex justify-between border-b pb-1.5"><span class="text-khaki-600">Kode TTE</span><span class="font-mono font-bold">${escapeHtml(found.tteCode)}</span></div><div class="flex justify-between border-b pb-1.5"><span class="text-khaki-600">Nomor Surat</span><span class="font-bold">${escapeHtml(found.nomor)}</span></div><div class="flex justify-between border-b pb-1.5"><span class="text-khaki-600">Jenis Surat</span><span class="font-bold">${escapeHtml(found.jenis)}</span></div><div class="flex justify-between border-b pb-1.5"><span class="text-khaki-600">Pemohon</span><span class="font-bold">${escapeHtml(found.nama)}</span></div><div class="flex justify-between"><span class="text-khaki-600">Ditandatangani</span><span class="font-bold">${escapeHtml(found.signedBy)}</span></div>`;
+      return true;
+    }
+
+    function closeVerifyMode() { window.history.replaceState({}, document.title, window.location.pathname); document.getElementById('public-verify-screen').classList.add('hidden'); document.getElementById('auth-screen').classList.remove('hidden'); }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDB();
+      document.getElementById('auth-logo').src = DB.identity.logo || DEFAULT_LOGO_SVG;
+      startClock();
+      checkUrlVerify();
+      if (window.lucide?.createIcons) window.lucide.createIcons();
+    });
+  </script>
+
+  <script type="module">
+    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getMessaging, getToken, onMessage, isSupported } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging.js';
+
+    const SIPAK_FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyC78BkymyvVII8qF2z5nscLdZaG2P9XZdw',
+      authDomain: 'sipak-ak-notifikasi.firebaseapp.com',
+      projectId: 'sipak-ak-notifikasi',
+      storageBucket: 'sipak-ak-notifikasi.firebasestorage.app',
+      messagingSenderId: '506621964583',
+      appId: '1:506621964583:web:6d30480b201ada00d17902'
+    };
+    const SIPAK_VAPID_PUBLIC_KEY = 'BNbIMfhhJ3DvCoN2thcnpg5qPv1fG8c2JFkzkS5XHwxtBxgt0x3oy2qvF8hMJ1ylZVUF1tBfckQny5ivASPgIGc';
+    let sipakMessaging = null;
+    let sipakSwRegistration = null;
+
+    async function initSipakMessaging() {
+      if (!('serviceWorker' in navigator) || !('Notification' in window)) throw new Error('Browser tidak mendukung notifikasi web.');
+      if (!(await isSupported())) throw new Error('Firebase Messaging tidak didukung browser ini.');
+      const app = getApps().length ? getApps()[0] : initializeApp(SIPAK_FIREBASE_CONFIG);
+      sipakMessaging = getMessaging(app);
+      sipakSwRegistration = await navigator.serviceWorker.register('./firebase-messaging-sw.js', { scope: './' });
+      onMessage(sipakMessaging, payload => {
+        const title = payload.notification?.title || 'Notifikasi SIPAK-AK';
+        const body = payload.notification?.body || 'Ada pembaruan pelayanan surat.';
+        if (Notification.permission === 'granted') {
+          try { new Notification(title, { body, icon: './icon-192.png', tag: payload.data?.requestId || 'sipak-ak' }); }
+          catch (_) { if (typeof showToast === 'function') showToast(title + ': ' + body, 'info'); }
+        }
+        if (typeof showToast === 'function') showToast(title + ': ' + body, 'info');
+      });
+      return app;
+    }
+
+    window.enableSipakNotifications = async function () {
+      try {
+        const appContext = window.getSipakNotificationContext?.();
+        if (!appContext?.session) throw new Error('Silakan login terlebih dahulu sebelum mendaftarkan perangkat.');
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') throw new Error('Izin notifikasi belum diberikan. Aktifkan notifikasi untuk situs ini di Chrome.');
+        await initSipakMessaging();
+        const token = await getToken(sipakMessaging, { vapidKey: SIPAK_VAPID_PUBLIC_KEY, serviceWorkerRegistration: sipakSwRegistration });
+        if (!token) throw new Error('Token FCM tidak berhasil dibuat.');
+        const session = appContext.session;
+        const user = session.user || {};
+        const role = session.mode === 'warga' ? 'warga' : String(user.role || '').toLowerCase();
+        const gasUrl = appContext.db?.gasConfig?.url || 'https://script.google.com/macros/s/AKfycbyTKj6fK70pKJZQkLcaRT72FEqfSxJGsf7mqA33OEVOG4Ux8tDQv0jkwA9ZwvfNggED/exec';
+        const response = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'registerFcmToken', token, userId: String(user.id || user.nik || ''), email: String(user.email || ''), role, name: String(user.nama || user.name || 'Pengguna SIPAK-AK') })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || result.status !== 'success') throw new Error(result.message || 'Server belum mengonfirmasi pendaftaran perangkat.');
+        const btn = document.getElementById('sipak-notify-btn');
+        if (btn) { btn.innerHTML = '<span>Notifikasi Aktif</span>'; btn.classList.add('bg-emerald-100'); }
+        if (typeof showToast === 'function') showToast('Notifikasi SIPAK-AK berhasil diaktifkan pada perangkat ini.', 'success');
+      } catch (error) {
+        console.error('Aktivasi notifikasi SIPAK-AK:', error);
+        if (typeof showToast === 'function') showToast('Notifikasi belum aktif: ' + error.message, 'error');
+        else alert('Notifikasi belum aktif: ' + error.message);
+      }
+    };
+  </script>
+
+</body>
+</html>
